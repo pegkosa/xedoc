@@ -1,0 +1,20 @@
+node_modules/
+dist/
+out/
+*.vsix
+.test-build/
+.npm-cache/
+.protocol-generated/
+__pycache__/
+*.log
+# Never commit keys or local credentials.
+.env*
+auth.json
+*.pem
+*.key
+# Private development files and generated reports never go to GitHub.
+.dev/
+docs/*
+# Codex's generated protocol types and settings schema are needed by scripts and tests.
+!docs/protocol/
+!docs/codex-config-0.173.0.schema.json

@@ -1,0 +1,60 @@
+# Builds and tests Xedoc on every push and pull request, and keeps the VSIX as a download.
+# The private word list (secret XEDOC_PRIVATE_WORDS) is only visible to the separate "privacy" job, which runs no npm packages.
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Builds and tests on the Ubuntu of the development PC (24.04) and on the newest Ubuntu (26.04).
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.test-build/playwright
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Runs the full check (types, lint, all tests), then builds and verifies the VSIX.
+      - run: npm run package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.os == 'ubuntu-24.04'
+        with:
+          name: xedoc-vsix
+          path: dist/*.vsix
+
+  privacy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/verify_vsix.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: xedoc-vsix
+          path: dist
+      - name: No private words in the VSIX
+        env:
+          XEDOC_PRIVATE_WORDS: ${{ secrets.XEDOC_PRIVATE_WORDS }}
+        run: python3 -I scripts/verify_vsix.py --packed-only dist/*.vsix

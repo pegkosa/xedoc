@@ -1,0 +1,9 @@
+const palette = {
+  dark: { editor:'#1f1f1f',side:'#181818',panel:'#252526',input:'#313131',border:'#3c3c3c',text:'#cccccc',muted:'#9d9d9d',accent:'#0078d4',focus:'#4daafc',button:'#ffffff',selected:'#04395e',ok:'#3fb950',warn:'#d29922',error:'#f85149',hover:'#2a2d2e',code:'#181818' },
+  light: { editor:'#ffffff',side:'#f8f8f8',panel:'#f3f3f3',input:'#ffffff',border:'#cecece',text:'#333333',muted:'#616161',accent:'#005fb8',focus:'#005fb8',button:'#ffffff',selected:'#cce6ff',ok:'#238636',warn:'#9a6700',error:'#c72e0f',hover:'#e8e8e8',code:'#f3f3f3' },
+};
+export function theme(name) {
+  const p = palette[name];
+  const vars = { 'editor-background':p.editor,'sideBar-background':p.side,'editorWidget-background':p.panel,'input-background':p.input,'panel-border':p.border,'widget-border':p.border,'input-border':p.border,'foreground':p.text,'editor-foreground':p.text,'descriptionForeground':p.muted,'input-foreground':p.text,'button-background':p.accent,'button-hoverBackground':p.accent,'button-foreground':p.button,'button-secondaryBackground':p.input,'button-secondaryForeground':p.text,'button-secondaryHoverBackground':p.hover,'focusBorder':p.focus,'textLink-foreground':p.focus,'textLink-activeForeground':p.focus,'list-hoverBackground':p.hover,'list-inactiveSelectionBackground':p.input,'list-activeSelectionBackground':p.selected,'list-activeSelectionForeground':p.text,'badge-background':p.border,'badge-foreground':p.text,'testing-iconPassed':p.ok,'editorWarning-foreground':p.warn,'errorForeground':p.error,'textCodeBlock-background':p.code,'toolbar-hoverBackground':p.hover,'dropdown-background':p.input,'dropdown-foreground':p.text,'font-family':'"Segoe UI", system-ui, sans-serif','font-size':'13px','editor-font-family':'Consolas, monospace','editor-font-size':'12.5px' };
+  return `:root{${Object.entries(vars).map(([k,v]) => `--vscode-${k}:${v};`).join('')}}`;
+}

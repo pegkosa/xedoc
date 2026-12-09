@@ -1,0 +1,19 @@
+/* Shared native controls and cards for pages and the empty chat. */
+.xedoc-card { border:1px solid var(--vscode-contrastBorder,var(--vscode-panel-border));border-radius:12px;background:var(--vscode-editorWidget-background);padding:20px;min-width:0; }
+button.primary { display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:5px 12px;border:1px solid transparent;border-radius:6px;font:500 12.5px/1.5 var(--vscode-font-family);color:var(--vscode-button-foreground);background:var(--vscode-button-background);cursor:pointer; }
+button.primary:hover { background:var(--vscode-button-hoverBackground); }
+input[type=checkbox] { appearance:none;display:inline-block;vertical-align:middle;position:relative;width:32px;height:18px;min-height:18px;flex:0 0 32px;padding:0;margin:0;border:1px solid var(--vscode-input-border,var(--vscode-panel-border));border-radius:999px;background:var(--vscode-input-background);cursor:pointer; }
+input[type=checkbox]::after { content:'';display:block;position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--vscode-descriptionForeground);transition:transform .12s ease; }
+input[type=checkbox]:checked { background:var(--vscode-button-background);border-color:var(--vscode-button-background); }
+input[type=checkbox]:checked::after { background:var(--vscode-button-foreground);transform:translateX(14px); }
+input[type=checkbox]:disabled { opacity:.6;cursor:default; }
+input[type=checkbox]:focus-visible,button.primary:focus-visible { outline:2px solid var(--vscode-focusBorder);outline-offset:2px; }
+@media(prefers-reduced-motion:reduce) { input[type=checkbox]::after { transition:none; } }
+@media(forced-colors:active) { input[type=checkbox] { border-color:ButtonText; }input[type=checkbox]:checked { background:Highlight; }input[type=checkbox]::after { background:ButtonText; }input[type=checkbox]:checked::after { background:HighlightText; }.xedoc-card { border-color:CanvasText; } }
+button { display:inline-flex;align-items:center;justify-content:center;gap:6px; }
+button .codicon { display:inline-flex;align-items:center;justify-content:center;line-height:1;flex:none; }
+button>.button-label { display:inline-block;line-height:1.5; }
+.card-heading-link { font:inherit;font-weight:inherit;padding:0;min-height:22px;border:0;border-radius:0;background:transparent;justify-content:flex-start; }
+.card-heading-link:hover { background:transparent;color:var(--vscode-textLink-foreground); }
+
+button { text-align:left; }

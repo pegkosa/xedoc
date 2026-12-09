@@ -1,0 +1,872 @@
+{
+  "name": "xedoc",
+  "displayName": "Xedoc",
+  "description": "Chat with the Codex CLI in VS Code: chats in editor tabs, a chat list, live answers, approvals and MCP servers. An independent project, not made by OpenAI.",
+  "version": "0.7.6",
+  "publisher": "pegkosa",
+  "preview": true,
+  "pricing": "Free",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pegkosa/xedoc.git"
+  },
+  "homepage": "https://github.com/pegkosa/xedoc#readme",
+  "bugs": {
+    "url": "https://github.com/pegkosa/xedoc/issues"
+  },
+  "private": true,
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "AI",
+    "Chat",
+    "Other"
+  ],
+  "keywords": [
+    "codex",
+    "codex-cli",
+    "openai",
+    "gpt",
+    "llm",
+    "ai",
+    "ai-assistant",
+    "ai-chat",
+    "chat",
+    "agent",
+    "agents",
+    "coding-agent",
+    "coding-assistant",
+    "mcp",
+    "assistant"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "onView:xedoc.chats",
+    "onView:xedoc.mcp",
+    "onWebviewPanel:xedoc.chat"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --no-error-on-unmatched-pattern src tests scripts webview",
+    "test": "node scripts/test.mjs",
+    "test:integration": "node scripts/integration.mjs",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
+    "vscode:prepublish": "npm run check",
+    "package": "node scripts/package.mjs",
+    "protocol:copy": "node scripts/protocol.mjs",
+    "protocol:regenerate": "node scripts/protocol.mjs --regenerate",
+    "test:modes": "node scripts/verify-modes.mjs",
+    "icon": "python3 scripts/icon.py",
+    "test:catalog": "node scripts/catalog-integration.mjs",
+    "sounds": "python3 scripts/sounds.py",
+    "test:runtime": "node scripts/runtime-integration.mjs",
+    "test:code-mode": "node scripts/code-mode-integration.mjs",
+    "test:installed": "node scripts/installed-integration.mjs",
+    "test:package": "python3 tests/test_package.py",
+    "test:ui": "node scripts/ui-test.mjs",
+    "test:titles": "node scripts/titles-integration.mjs",
+    "test:mcp": "node scripts/mcp-integration.mjs",
+    "test:interactions": "node scripts/interaction-test.mjs",
+    "test:coverage:update": "node scripts/interaction-test.mjs && node scripts/pages-test.mjs && node scripts/release-test.mjs && node scripts/coverage-gate.mjs --update",
+    "test:coverage": "node scripts/coverage-gate.mjs",
+    "test:restart": "node scripts/restart-integration.mjs",
+    "test:lifecycle": "node scripts/lifecycle-test.mjs",
+    "test:closing": "node scripts/closing-test.mjs",
+    "test:pages": "node scripts/pages-test.mjs",
+    "test:scaling": "npm run build && node scripts/scaling-test.mjs",
+    "test:layout": "npm run build && node scripts/layout-test.mjs",
+    "test:release": "node scripts/release-test.mjs"
+  },
+  "dependencies": {
+    "@vscode/codicons": "0.0.44",
+    "marked": "17.0.1",
+    "smol-toml": "1.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "@types/vscode": "1.96.0",
+    "@vscode/vsce": "3.9.1",
+    "esbuild": "0.27.0",
+    "eslint": "10.16.0",
+    "ovsx": "1.4.0",
+    "playwright": "1.65.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "xedoc",
+          "title": "Xedoc",
+          "icon": "media/xedoc-icon-E.svg"
+        }
+      ]
+    },
+    "views": {
+      "xedoc": [
+        {
+          "id": "xedoc.chats",
+          "name": "Chats",
+          "type": "webview"
+        },
+        {
+          "id": "xedoc.mcp",
+          "name": "MCP servers",
+          "type": "webview",
+          "visibility": "hidden"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "xedoc.newChat",
+        "title": "New Chat",
+        "icon": "$(add)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.openChat",
+        "title": "Open Chat",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.refresh",
+        "title": "Refresh",
+        "icon": "$(refresh)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.restart",
+        "title": "Restart Backend",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.stop",
+        "title": "Stop Turn",
+        "icon": "$(debug-stop)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.model",
+        "title": "Choose Model",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.effort",
+        "title": "Choose Reasoning Effort",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.mode",
+        "title": "Choose Mode",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.toggleFolders",
+        "title": "This Folder / All Folders",
+        "icon": "$(folder-library)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.account",
+        "title": "Xedoc Settings",
+        "icon": "$(account)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.setCodexPath",
+        "title": "Set Codex Path…",
+        "icon": "$(folder-open)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.clearScreen",
+        "title": "Clear Screen",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.search",
+        "title": "Search Chats",
+        "icon": "$(search)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.clearSearch",
+        "title": "Clear Chat Search",
+        "icon": "$(close)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.rename",
+        "title": "Rename Chat",
+        "icon": "$(edit)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.pin",
+        "title": "Pin Chat",
+        "icon": "$(pin)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.unpin",
+        "title": "Unpin Chat",
+        "icon": "$(pinned)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.archive",
+        "title": "Archive Chat",
+        "icon": "$(archive)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.archiveChats",
+        "title": "Archive Chats",
+        "icon": "$(archive)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.unarchive",
+        "title": "Unarchive Chat",
+        "icon": "$(archive)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.unarchiveChats",
+        "title": "Unarchive Chats",
+        "icon": "$(archive)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.delete",
+        "title": "Delete Chat",
+        "icon": "$(trash)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.deleteChats",
+        "title": "Delete Chats",
+        "icon": "$(trash)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.moveToGroup",
+        "title": "Move Chat to Group",
+        "icon": "$(folder)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.moveChatsToGroup",
+        "title": "Move Chats to Group",
+        "icon": "$(folder)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.fork",
+        "title": "Fork Chat",
+        "icon": "$(repo-forked)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.newGroup",
+        "title": "New Group",
+        "icon": "$(new-folder)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.renameGroup",
+        "title": "Rename Group",
+        "icon": "$(edit)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.groupAppearance",
+        "title": "Group Colour and Icon",
+        "icon": "$(symbol-color)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.deleteGroup",
+        "title": "Delete Group",
+        "icon": "$(trash)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.mcpRefresh",
+        "title": "Refresh MCP Servers",
+        "icon": "$(refresh)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.mcpReload",
+        "title": "Reload MCP settings",
+        "icon": "$(debug-restart)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.mcpSettings",
+        "title": "Edit MCP Settings",
+        "icon": "$(settings-gear)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.mcpSignIn",
+        "title": "Sign In to MCP Server",
+        "icon": "$(key)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.mcpReadResource",
+        "title": "Read MCP Resource",
+        "icon": "$(file-code)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.mcpToolDetails",
+        "title": "MCP Tool Details",
+        "icon": "$(tools)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.importMcp",
+        "category": "Xedoc",
+        "title": "Import from ~/.codex",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "xedoc.importMcpClaude",
+        "category": "Xedoc",
+        "title": "Import MCP Servers from Claude",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "xedoc.sounds",
+        "category": "Xedoc",
+        "title": "Sounds",
+        "icon": "$(unmute)"
+      },
+      {
+        "command": "xedoc.usage",
+        "title": "Usage",
+        "category": "Xedoc",
+        "icon": "$(graph)"
+      },
+      {
+        "command": "xedoc.mcpOpenPanel",
+        "title": "MCP settings",
+        "category": "Xedoc",
+        "icon": "$(settings-gear)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "xedoc.mcpRefresh",
+          "when": "view == xedoc.mcp",
+          "group": "navigation"
+        },
+        {
+          "command": "xedoc.mcpOpenPanel",
+          "when": "view == xedoc.mcp",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "xedoc.openChat",
+          "when": "view == xedoc.chats && viewItem =~ /^xedoc\\.thread/",
+          "group": "1_chat@1"
+        },
+        {
+          "command": "xedoc.rename",
+          "when": "view == xedoc.chats && viewItem =~ /^xedoc\\.thread/",
+          "group": "1_chat@2"
+        },
+        {
+          "command": "xedoc.pin",
+          "when": "view == xedoc.chats && viewItem =~ /^xedoc\\.thread/ && viewItem != xedoc.thread.pinned && viewItem != xedoc.thread.archived",
+          "group": "1_chat@3"
+        },
+        {
+          "command": "xedoc.unpin",
+          "when": "view == xedoc.chats && viewItem =~ /^xedoc\\.thread/ && viewItem == xedoc.thread.pinned",
+          "group": "1_chat@3"
+        },
+        {
+          "command": "xedoc.archive",
+          "when": "view == xedoc.chats && viewItem =~ /^xedoc\\.thread/ && viewItem != xedoc.thread.archived",
+          "group": "2_manage@1"
+        },
+        {
+          "command": "xedoc.unarchive",
+          "when": "view == xedoc.chats && viewItem =~ /^xedoc\\.thread/ && viewItem == xedoc.thread.archived",
+          "group": "2_manage@1"
+        },
+        {
+          "command": "xedoc.delete",
+          "when": "view == xedoc.chats && viewItem =~ /^xedoc\\.thread/",
+          "group": "2_manage@2"
+        },
+        {
+          "command": "xedoc.moveToGroup",
+          "when": "view == xedoc.chats && viewItem =~ /^xedoc\\.thread/",
+          "group": "1_chat@4"
+        },
+        {
+          "command": "xedoc.fork",
+          "when": "view == xedoc.chats && viewItem =~ /^xedoc\\.thread/",
+          "group": "1_chat@5"
+        },
+        {
+          "command": "xedoc.renameGroup",
+          "when": "view == xedoc.chats && viewItem == xedoc.section",
+          "group": "2_groups"
+        },
+        {
+          "command": "xedoc.groupAppearance",
+          "when": "view == xedoc.chats && viewItem == xedoc.section",
+          "group": "2_groups"
+        },
+        {
+          "command": "xedoc.deleteGroup",
+          "when": "view == xedoc.chats && viewItem == xedoc.section",
+          "group": "2_groups"
+        },
+        {
+          "command": "xedoc.setCodexPath",
+          "when": "view == xedoc.chats && viewItem == xedoc.backendError",
+          "group": "inline"
+        },
+        {
+          "command": "xedoc.mcpSignIn",
+          "when": "view == xedoc.mcp && viewItem == xedoc.mcpServer.oauth",
+          "group": "inline"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "xedoc.clearScreen",
+          "when": "activeWebviewPanelId == xedoc.chat",
+          "group": "1_chat"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "xedoc.mcpReadResource",
+          "when": "false"
+        },
+        {
+          "command": "xedoc.mcpToolDetails",
+          "when": "false"
+        },
+        {
+          "command": "xedoc.mcpSignIn",
+          "when": "xedoc.mcpCanSignIn"
+        },
+        {
+          "command": "xedoc.archiveChats",
+          "when": "false"
+        },
+        {
+          "command": "xedoc.unarchiveChats",
+          "when": "false"
+        },
+        {
+          "command": "xedoc.deleteChats",
+          "when": "false"
+        },
+        {
+          "command": "xedoc.moveChatsToGroup",
+          "when": "false"
+        }
+      ],
+      "webview/context": [
+        {
+          "command": "xedoc.openChat",
+          "when": "webviewId == xedoc.chats && webviewSection == xedoc.thread",
+          "group": "1_chat@1"
+        },
+        {
+          "command": "xedoc.rename",
+          "when": "webviewId == xedoc.chats && webviewSection == xedoc.thread",
+          "group": "1_chat@2"
+        },
+        {
+          "command": "xedoc.pin",
+          "when": "webviewId == xedoc.chats && webviewSection == xedoc.thread && !xedocPinned && !xedocArchived",
+          "group": "1_chat@3"
+        },
+        {
+          "command": "xedoc.unpin",
+          "when": "webviewId == xedoc.chats && webviewSection == xedoc.thread && xedocPinned && !xedocArchived",
+          "group": "1_chat@3"
+        },
+        {
+          "command": "xedoc.archive",
+          "when": "webviewId == xedoc.chats && webviewSection == xedoc.thread && !xedocArchived && !xedocMulti",
+          "group": "2_manage@1"
+        },
+        {
+          "command": "xedoc.archiveChats",
+          "when": "webviewId == xedoc.chats && webviewSection == xedoc.thread && !xedocArchived && xedocMulti",
+          "group": "2_manage@1"
+        },
+        {
+          "command": "xedoc.unarchive",
+          "when": "webviewId == xedoc.chats && webviewSection == xedoc.thread && xedocArchived && !xedocMulti",
+          "group": "2_manage@1"
+        },
+        {
+          "command": "xedoc.unarchiveChats",
+          "when": "webviewId == xedoc.chats && webviewSection == xedoc.thread && xedocArchived && xedocMulti",
+          "group": "2_manage@1"
+        },
+        {
+          "command": "xedoc.delete",
+          "when": "webviewId == xedoc.chats && webviewSection == xedoc.thread && !xedocMulti",
+          "group": "2_manage@2"
+        },
+        {
+          "command": "xedoc.deleteChats",
+          "when": "webviewId == xedoc.chats && webviewSection == xedoc.thread && xedocMulti",
+          "group": "2_manage@2"
+        },
+        {
+          "command": "xedoc.moveToGroup",
+          "when": "webviewId == xedoc.chats && webviewSection == xedoc.thread && !xedocMulti",
+          "group": "1_chat@4"
+        },
+        {
+          "command": "xedoc.moveChatsToGroup",
+          "when": "webviewId == xedoc.chats && webviewSection == xedoc.thread && xedocMulti",
+          "group": "1_chat@4"
+        },
+        {
+          "command": "xedoc.fork",
+          "when": "webviewId == xedoc.chats && webviewSection == xedoc.thread",
+          "group": "1_chat@5"
+        },
+        {
+          "command": "xedoc.renameGroup",
+          "when": "webviewId == xedoc.chats && webviewSection == xedoc.section",
+          "group": "2_groups"
+        },
+        {
+          "command": "xedoc.groupAppearance",
+          "when": "webviewId == xedoc.chats && webviewSection == xedoc.section",
+          "group": "2_groups"
+        },
+        {
+          "command": "xedoc.deleteGroup",
+          "when": "webviewId == xedoc.chats && webviewSection == xedoc.section",
+          "group": "2_groups"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Xedoc",
+      "properties": {
+        "xedoc.codexPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to a separately installed Codex CLI. Empty: codex on PATH, then a native executable in npm global installations. Native npm executables are preferred over Node launchers.",
+          "scope": "machine"
+        },
+        "xedoc.defaultModel": {
+          "type": "string",
+          "default": "",
+          "description": "Model identifier. Empty uses the backend default."
+        },
+        "xedoc.defaultReasoningEffort": {
+          "type": "string",
+          "default": "medium",
+          "description": "Reasoning effort for new chats. Codex default uses the selected model default; every turn sends an explicit supported effort."
+        },
+        "xedoc.showReasoning": {
+          "type": "boolean",
+          "default": false,
+          "description": "Expand reasoning rows initially. Otherwise they start folded."
+        },
+        "xedoc.forcedLoginMethod": {
+          "type": "string",
+          "enum": [
+            "api"
+          ],
+          "default": "api",
+          "scope": "machine",
+          "description": "API-key authentication is always enforced by Xedoc. This compatibility setting only accepts api."
+        },
+        "xedoc.defaultMode": {
+          "type": "string",
+          "enum": [
+            "read-only",
+            "write",
+            "auto",
+            "full-access"
+          ],
+          "default": "read-only",
+          "description": "Mode for new chats. Auto uses Codex AI approval review. Full access requires a one-time confirmation."
+        },
+        "xedoc.stepsView": {
+          "type": "string",
+          "enum": [
+            "brief",
+            "detailed"
+          ],
+          "default": "brief",
+          "description": "Steps view for new chats. Brief groups reasoning and tools; Detailed shows folded individual steps."
+        },
+        "xedoc.home": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Absolute Codex home on the workspace host. Empty uses ~/.xedoc. Stores Xedoc configuration, login and chats separately from ~/.codex."
+        },
+        "xedoc.notifyOnFinish": {
+          "type": "boolean",
+          "default": true,
+          "description": "Notify when a turn finishes while its tab is not visible."
+        },
+        "xedoc.sound.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable UI-side sounds."
+        },
+        "xedoc.sound.onlyWhenHidden": {
+          "type": "boolean",
+          "default": true,
+          "description": "Play only when the affected chat tab is not visible."
+        },
+        "xedoc.sound.onFinish": {
+          "type": "string",
+          "enum": [
+            "none",
+            "chime",
+            "bell",
+            "soft",
+            "pulse",
+            "alert",
+            "custom"
+          ],
+          "default": "chime",
+          "description": "Sound for this event. Preview and choose a custom file in Xedoc Settings."
+        },
+        "xedoc.sound.onApproval": {
+          "type": "string",
+          "enum": [
+            "none",
+            "chime",
+            "bell",
+            "soft",
+            "pulse",
+            "alert",
+            "custom"
+          ],
+          "default": "bell",
+          "description": "Sound for this event. Preview and choose a custom file in Xedoc Settings."
+        },
+        "xedoc.sound.onError": {
+          "type": "string",
+          "enum": [
+            "none",
+            "chime",
+            "bell",
+            "soft",
+            "pulse",
+            "alert",
+            "custom"
+          ],
+          "default": "alert",
+          "description": "Sound for this event. Preview and choose a custom file in Xedoc Settings."
+        },
+        "xedoc.sound.volume": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 50,
+          "description": "Sound volume, 0–100."
+        },
+        "xedoc.maxSubAgents": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "enum": [
+            "Codex default",
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "default": "Codex default",
+          "scope": "window",
+          "description": "Maximum concurrent Codex sub-agents per chat. Codex default sends no override. More sub-agents = faster on big tasks, but more cost and PC load. Requires a Codex restart; nesting depth stays at the Codex default."
+        },
+        "xedoc.policy.allowedModels": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "default": null,
+          "scope": "machine",
+          "description": "Exact allowed model ids. Null allows all models; an empty array blocks all model turns. Administrator preference on this machine. Workspace settings are ignored. For restrictions users cannot change, deploy the administrator-owned policy file through the extension host integration."
+        },
+        "xedoc.policy.highestMode": {
+          "type": "string",
+          "enum": [
+            "read-only",
+            "write",
+            "auto",
+            "full-access"
+          ],
+          "default": "full-access",
+          "scope": "machine",
+          "description": "Highest execution mode allowed, ordered Read only, Write, Auto, Full access. Plan must retain its read-only sandbox. Administrator preference on this machine. Workspace settings are ignored. For restrictions users cannot change, deploy the administrator-owned policy file through the extension host integration."
+        },
+        "xedoc.policy.maxSubAgents": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 12,
+          "default": null,
+          "scope": "machine",
+          "description": "Maximum concurrent sub-agents, overriding Codex default and larger user choices. Null sets no policy maximum. Numeric limits are 1–12, matching the supported Codex setting. Administrator preference on this machine. Workspace settings are ignored. For restrictions users cannot change, deploy the administrator-owned policy file through the extension host integration."
+        },
+        "xedoc.policy.disableExport": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Disable chat export. Administrator preference on this machine. Workspace settings are ignored. For restrictions users cannot change, deploy the administrator-owned policy file through the extension host integration."
+        },
+        "xedoc.policy.lockAnalyticsOff": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Keep Codex analytics disabled in Xedoc. Administrator preference on this machine. Workspace settings are ignored. For restrictions users cannot change, deploy the administrator-owned policy file through the extension host integration."
+        },
+        "xedoc.policy.lockFeedbackOff": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Keep Codex feedback uploads disabled in Xedoc. Administrator preference on this machine. Workspace settings are ignored. For restrictions users cannot change, deploy the administrator-owned policy file through the extension host integration."
+        },
+        "xedoc.costRates": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "input",
+              "output"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "input": {
+                "type": "number",
+                "minimum": 0
+              },
+              "output": {
+                "type": "number",
+                "minimum": 0
+              },
+              "cachedInput": {
+                "type": "number",
+                "minimum": 0
+              },
+              "cacheWriteInput": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "description": "Optional estimated prices per million tokens, keyed by exact model id. Each rate has input/output and optional cachedInput/cacheWriteInput rates in the same currency. Empty disables estimates; these are local estimates, not bills."
+        },
+        "xedoc.usage.warningLimit": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "default": null,
+          "required": [
+            "period",
+            "tokens"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "period": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week"
+              ]
+            },
+            "tokens": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "description": "Optional token warning for the selected day/week time basis in Usage. Null (default) disables warnings. A warning never blocks model turns."
+        },
+        "xedoc.autoTitle": {
+          "type": "boolean",
+          "default": true,
+          "description": "Generate one short background title for each new chat. Uses an additional lightweight API request; usage is included in total as Titles. Off keeps first-line names."
+        },
+        "xedoc.autoMemory": {
+          "type": "boolean",
+          "default": false,
+          "description": "Automatic memory: Codex reads your recent chats in the background, keeps notes in the Xedoc home (folder memories) and gives new chats a short summary. This makes extra model requests that Usage does not count. Off when an IT policy limits the models. Applies when Codex restarts. /memory shows your rules and notes."
+        }
+      }
+    },
+    "keybindings": [
+      {
+        "command": "xedoc.clearScreen",
+        "key": "ctrl+l",
+        "when": "xedoc.chatFocus && activeWebviewPanelId == xedoc.chat"
+      },
+      {
+        "command": "xedoc.newChat",
+        "key": "ctrl+alt+x",
+        "mac": "cmd+alt+x"
+      },
+      {
+        "command": "xedoc.search",
+        "key": "ctrl+f",
+        "mac": "cmd+f",
+        "when": "xedoc.chatFocus && activeWebviewPanelId == xedoc.chat",
+        "args": "inChat"
+      }
+    ]
+  },
+  "icon": "media/xedoc-icon.png"
+}

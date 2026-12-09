@@ -1,0 +1,103 @@
+# Publishes a version: push a tag such as v0.7.3.
+# Job "build" builds and tests without any secret. Job "privacy" checks the VSIX for private words (secret
+# XEDOC_PRIVATE_WORDS) without running npm packages. Job "publish" attaches the VSIX to a GitHub release and uploads it
+# to the VS Code Marketplace (secret VSCE_PAT) and Open VSX (secret OVSX_PAT) when those secrets exist.
+# Each secret is visible only to its own step.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+# Releases are built on Ubuntu 24.04, like on the development PC. The "Build and test" workflow also checks Ubuntu 26.04.
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.test-build/playwright
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check that the tag matches package.json
+        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Runs the full check (types, lint, all tests), then builds and verifies the VSIX.
+      - run: npm run package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xedoc-vsix
+          path: dist/*.vsix
+
+  privacy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/verify_vsix.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: xedoc-vsix
+          path: dist
+      - name: No private words in the VSIX
+        env:
+          XEDOC_PRIVATE_WORDS: ${{ secrets.XEDOC_PRIVATE_WORDS }}
+        run: python3 -I scripts/verify_vsix.py --packed-only dist/*.vsix
+
+  publish:
+    needs: [build, privacy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      # Only the publishing tools from package-lock.json; no install scripts run.
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: xedoc-vsix
+          path: dist
+      - name: GitHub release with the VSIX
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > release-notes.md <<EOF
+          Install in VS Code: Extensions view → … → Install from VSIX…, then choose the .vsix file below.
+          Xedoc is also on the VS Code Marketplace: https://marketplace.visualstudio.com/items?itemName=pegkosa.xedoc
+
+          What is new: https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/CHANGELOG.md
+          EOF
+          gh release create "${GITHUB_REF_NAME}" dist/*.vsix --repo "${GITHUB_REPOSITORY}" --title "Xedoc ${GITHUB_REF_NAME#v}" --notes-file release-notes.md
+      # vsce reads VSCE_PAT and ovsx reads OVSX_PAT from the environment, so the keys are never on a command line.
+      - name: VS Code Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -z "$VSCE_PAT" ]; then echo "No VSCE_PAT secret: skipped."; exit 0; fi
+          node node_modules/@vscode/vsce/vsce publish --packagePath dist/*.vsix
+      - name: Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -z "$OVSX_PAT" ]; then echo "No OVSX_PAT secret: skipped."; exit 0; fi
+          node_modules/.bin/ovsx publish dist/*.vsix
