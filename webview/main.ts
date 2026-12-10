@@ -15,7 +15,8 @@ import { isFileTransfer, filePayload } from './transfers';
 import type { Attachment } from '../src/chat/contextInputs';
 import { slashQuery, chatCommand, commandDisabled } from '../src/chat/commands';
 import { memoryText } from '../src/chat/memoryText';
-import { presentChat, stepTitle, type ChatUiPreferences, type StepsView } from '../src/chat/presentation';
+import { pathInFolder } from '../src/chat/changedFiles';
+import { presentChat, stepLine, stepTitle, type ChatUiPreferences, type StepsView } from '../src/chat/presentation';
 import type { ApprovalCard } from '../src/chat/state';
 import type { ElicitationCard } from '../src/chat/elicitation';
 
@@ -53,6 +54,8 @@ let sending = false;
 let submitted = '';
 /** While a message is edited in the message box, the user's own draft waits here and comes back afterwards. */
 let editDraft: string | undefined;
+/** 0.7.7: the microphone button: off (no Xedoc Voice), idle, starting, recording (blue + timer) or writing (speech to text). */
+let voiceState: 'off' | 'idle' | 'starting' | 'recording' | 'writing' = 'off';
 input.value = api.getState()?.draft ?? '';
 function saveDraft(draft=input.value):void { api.setState({draft:editDraft??draft,threadId:state?.id??api.getState()?.threadId}); }
 function resizeInput(): void {
@@ -61,8 +64,46 @@ function resizeInput(): void {
   input.style.height = `${Math.min(maximum, Math.max(41, input.scrollHeight))}px`;
   input.style.overflowY = input.scrollHeight > maximum ? 'auto' : 'hidden';
 }
+/** 0.7.7: Xedoc changes the message box text through the browser's edit command, like typing, so Ctrl+Z / Ctrl+Y
+ *  undo and redo these changes too (sent text, commands, edited messages, ↑/↓, dictation). Without the focus the text
+ *  is set directly; then there is nothing for the user to undo anyway. */
+let applyingText = false;
+function setInputText(text: string, caret: 'start' | 'end' = 'end'): void {
+  if (input.value !== text) {
+    applyingText = true;
+    try {
+      let done = false;
+      if (document.hasFocus() && !input.disabled) {
+        input.focus({ preventScroll: true });
+        input.setSelectionRange(0, input.value.length);
+        done = document.execCommand(text ? 'insertText' : 'delete', false, text);
+      }
+      if (!done || input.value !== text) input.value = text;
+    } finally { applyingText = false; }
+  }
+  if (document.activeElement === input) { const at = caret === 'start' ? 0 : text.length; input.setSelectionRange(at, at); }
+  saveDraft(); resizeInput(); controls();
+}
+/** 0.7.7: ↑ on the first line shows the earlier messages of this chat (newest first); ↓ on the last line goes back,
+ *  and after the newest one the unsent text returns. Only the typed text, without files, images or skills. */
+let historyIndex = -1, historyDraft = '', historyChat: string | undefined;
+function sentMessages(): string[] {
+  const list: string[] = [];
+  for (const row of [...(state?.rows ?? [])].reverse()) if (row.kind === 'user') { const text = (row.prompt ?? row.text).trim(); if (text && text !== list[list.length - 1]) list.push(text); }
+  return list;
+}
+function recallMessage(step: 1 | -1): boolean {
+  if (historyChat !== state?.id) { historyChat = state?.id; historyIndex = -1; }
+  const list = sentMessages(), next = historyIndex + step;
+  if (next < -1 || next >= list.length) return false;
+  if (historyIndex === -1) historyDraft = input.value;
+  historyIndex = next;
+  setInputText(next === -1 ? historyDraft : list[next] ?? '', step === 1 ? 'start' : 'end');
+  return true;
+}
 input.addEventListener('input', () => {
   saveDraft();resizeInput();controls();
+  if(applyingText)return;
   const query=slashQuery(input.value);
   if(query!==undefined&&editDraft===undefined)popups.openCommands(query,true);else if(popups.kind==='commands')popups.close();
   if(/(?:^|\s)@$/.test(input.value)){input.value=input.value.slice(0,-1);saveDraft();requestContext('mentionFile');}
@@ -93,6 +134,7 @@ function renderAttachments(): void {
 }
 
 function submit(queue = false): void {
+  if (voiceState === 'recording' || voiceState === 'writing') return;
   if(state?.requiresApiKey)return;
   if(chatTools.editing){if(input.value.trim()&&!state?.disconnected)chatTools.submit(input.value);return;}
   // 0.7.4: Enter while a skill or file is still being added sends as soon as it is ready (before: nothing happened).
@@ -107,7 +149,7 @@ function submit(queue = false): void {
   api.postMessage({ type: 'send', text: submitted, attachmentIds:attachments.map(item=>item.id), ...(queue ? { queue: true } : {}) });
 }
 function runCommand(command: string): void {
-  popups.close();if(slashQuery(input.value)!==undefined){input.value='';saveDraft('');resizeInput();}
+  popups.close();if(slashQuery(input.value)!==undefined)setInputText('');
   api.postMessage({type:'slashCommand',command});input.focus();controls();
 }
 send.addEventListener('click', () => { if (!chatTools.editing && composerAction(state?.running === true, false) === 'stop') api.postMessage({ type: 'stop' }); else submit(); });
@@ -121,16 +163,21 @@ const popups = new ChatPopups(element('chatPopup'), {model:element('modelEffort'
     runCommand(value);
   }
   // Like a file upload: Send waits until the skill chip is there, so Enter right after choosing never drops it.
-  if(choice==='skill'){if(slashQuery(input.value)!==undefined){input.value='';saveDraft();resizeInput();}const uploadId=crypto.randomUUID();pendingUploads.add(uploadId);api.postMessage({type:'addSkill',id:value,uploadId});input.focus();controls();}
-  if(choice==='newSkill'){input.value='Create a skill that ';saveDraft();resizeInput();controls();input.focus();input.setSelectionRange(input.value.length,input.value.length);}
+  if(choice==='skill'){if(slashQuery(input.value)!==undefined)setInputText('');const uploadId=crypto.randomUUID();pendingUploads.add(uploadId);api.postMessage({type:'addSkill',id:value,uploadId});input.focus();controls();}
+  if(choice==='newSkill'){input.focus();setInputText('Create a skill that ');}
 },()=>api.postMessage({type:'pickerOptions'}));
 const chatTools=new ChatTools(message=>api.postMessage(message),()=>state,()=>popups.close(),{
-  begin(text){if(editDraft===undefined)editDraft=input.value;popups.close();input.value=text;saveDraft();resizeInput();controls();if(document.hasFocus()){input.focus();input.setSelectionRange(text.length,text.length);}},
-  end(){if(editDraft===undefined)return;input.value=editDraft;editDraft=undefined;saveDraft();resizeInput();controls();if(document.hasFocus())input.focus();},
+  begin(text){if(editDraft===undefined)editDraft=input.value;popups.close();setInputText(text);if(document.hasFocus()){input.focus();input.setSelectionRange(text.length,text.length);}},
+  end(){if(editDraft===undefined)return;const draft=editDraft;editDraft=undefined;setInputText(draft);if(document.hasFocus())input.focus();},
   changed(){controls();},
 });
 input.addEventListener('keydown', event => {
   if(popups.kind==='commands'&&['Enter','ArrowDown','ArrowUp','Escape'].includes(event.key))return;
+  if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey && !event.isComposing && !popups.kind && !chatTools.editing) {
+    const up = event.key === 'ArrowUp';
+    const edge = up ? !input.value.slice(0, input.selectionStart).includes('\n') : !input.value.slice(input.selectionEnd).includes('\n');
+    if (edge && recallMessage(up ? 1 : -1)) { event.preventDefault(); return; }
+  }
   if (event.key === 'Tab' && event.shiftKey) { event.preventDefault(); if (!state?.running && !state?.disconnected) api.postMessage({ type: 'cycleMode' }); return; }
   // Alt+Enter while Codex works (0.6.0 "B"): queue it as a new message instead of adding it to the running answer.
   if (event.key === 'Enter' && event.altKey && !event.shiftKey && !event.isComposing) { event.preventDefault(); submit(!chatTools.editing); return; }
@@ -140,6 +187,7 @@ for (const action of ['retry', 'setPath', 'resumeQueue', 'clearQueue', 'showHist
   element(action).addEventListener('click', () => api.postMessage({ type: action }));
 }
 window.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && voiceState === 'recording') { event.preventDefault(); setVoice('idle'); api.postMessage({ type: 'voiceCancel' }); return; }
   if (event.key === 'Escape' && chatTools.editing && !popups.kind && !event.defaultPrevented && !(event.target instanceof Element && event.target.closest('#chatFind'))) { event.preventDefault(); chatTools.cancel(); return; }
   if (event.ctrlKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === 'l') {
     event.preventDefault(); event.stopPropagation(); popups.close(); api.postMessage({ type: 'clearScreen' });
@@ -166,11 +214,12 @@ window.addEventListener('blur', () => api.postMessage({ type: 'chatFocus', focus
 function controls(): void {
   const running = state?.running === true;
   const editing = chatTools.editing;
-  send.disabled = !!state?.requiresApiKey || !state || state.disconnected || (editing ? chatTools.busy || !input.value.trim() : running ? !state.turnId : sending || pendingUploads.size>0 || (!input.value.trim()&&!attachments.length));
+  // 0.7.7: nothing is sent while dictating: the box text waits under the waveform and is replaced afterwards.
+  send.disabled = !!state?.requiresApiKey || !state || state.disconnected || voiceState === 'recording' || voiceState === 'writing' || (editing ? chatTools.busy || !input.value.trim() : running ? !state.turnId : sending || pendingUploads.size>0 || (!input.value.trim()&&!attachments.length));
   element<HTMLButtonElement>('addContext').disabled = editing;element('addContext').title = editing ? 'Files cannot be added while you edit a message' : 'Add to message';
   element<HTMLButtonElement>('enterApiKey').disabled=!!state?.apiKeyBusy;
   const action = editing ? 'Send edited message' : running ? 'Stop turn' : 'Send message';
-  input.placeholder = running && !editing ? 'Enter adds to the running answer · Alt+Enter queues a new message' : 'Message Xedoc...   (/ for commands)';
+  input.placeholder = voiceState === 'recording' ? 'Listening… click the microphone to stop' : running && !editing ? 'Enter adds to the running answer · Alt+Enter queues a new message' : 'Message Xedoc...   (/ for commands, @ for files)';
   send.title = action; send.setAttribute('aria-label', action);
   element('sendIcon').className = `codicon codicon-${running && !editing ? 'debug-stop' : 'arrow-up'}`;
   for (const action of ['modelEffort', 'mode']) element<HTMLButtonElement>(action).disabled = running || !!state?.disconnected;
@@ -189,7 +238,40 @@ function updateStickyPrompt():void{
   setHidden(stickyPrompt,!current);
   if(current)setHidden(stickyToggle,!stickyPrompt.classList.contains('expanded')&&stickyText.scrollHeight<=stickyText.clientHeight+1);
 }
-messages.addEventListener('scroll',()=>{if(!stickyFrame)stickyFrame=requestAnimationFrame(()=>{stickyFrame=0;updateStickyPrompt();});},{passive:true});
+/** 0.7.7: "Latest" appears when the reader is far above the end of the chat; a click goes back to the end. */
+const jumpLatest=element<HTMLButtonElement>('jumpLatest');
+const voiceButton=element<HTMLButtonElement>('voice'),voiceIcon=element('voiceIcon'),voiceTime=element('voiceTime');let voiceTimer:number|undefined;
+/** 0.7.7: the live waveform - the loudness history, newest on the right; silence shows as small dots. */
+const voiceWave=element<HTMLCanvasElement>('voiceWave');let waveLevels:number[]=[],waveSamples=0;
+function drawWave(): void {
+  const width = voiceWave.clientWidth, height = voiceWave.clientHeight, ratio = window.devicePixelRatio || 1; if (!width || !height) return;
+  if (voiceWave.width !== Math.round(width * ratio) || voiceWave.height !== Math.round(height * ratio)) { voiceWave.width = Math.round(width * ratio); voiceWave.height = Math.round(height * ratio); }
+  const g = voiceWave.getContext('2d'); if (!g) return;
+  g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, width, height);
+  const count = Math.max(1, Math.floor((width + 2) / 5)); waveLevels = [...Array<number>(Math.max(0, count - waveLevels.length)).fill(0), ...waveLevels].slice(-count);
+  g.fillStyle = getComputedStyle(voiceWave).color; g.globalAlpha = .75;
+  for (let n = 0; n < count; n++) { const bar = Math.max(3, Math.round(3 + 21 * (waveLevels[n] ?? 0))); g.beginPath(); g.roundRect(n * 5, (height - bar) / 2, 3, bar, 1.5); g.fill(); }
+}
+window.addEventListener('resize', () => { if (voiceState === 'recording') drawWave(); });
+function setVoice(next: typeof voiceState): void {
+  voiceState = next; const composer = input.closest<HTMLElement>('.composer');
+  if (composer) { composer.dataset.voice = next; composer.classList.toggle('has-voice', next !== 'off'); }
+  setHidden(voiceButton, next === 'off');
+  voiceIcon.className = `codicon ${next === 'recording' ? 'codicon-mic-filled' : next === 'writing' ? 'codicon-loading codicon-modifier-spin' : 'codicon-mic'}`;
+  const label = next === 'recording' ? 'Stop recording (Esc cancels)' : next === 'writing' ? 'Writing the text…' : 'Speak your message';
+  voiceButton.title = label; voiceButton.setAttribute('aria-label', label); voiceButton.disabled = next === 'writing' || next === 'starting';
+  window.clearInterval(voiceTimer); voiceTimer = undefined;
+  if (next === 'recording') { const started = Date.now(); const tick = (): void => { const seconds = Math.floor((Date.now() - started) / 1000); voiceTime.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`; }; tick(); voiceTimer = window.setInterval(tick, 1000); }
+  else voiceTime.textContent = next === 'writing' ? 'Writing the text…' : '';
+  setHidden(voiceTime, next !== 'recording' && next !== 'writing');
+  if (next === 'recording') { waveLevels = []; waveSamples = 0; voiceWave.dataset.samples = '0'; } setHidden(voiceWave, next !== 'recording'); if (next === 'recording') drawWave();
+  controls();
+}
+function toggleVoice(): void { if (voiceState === 'idle') { setVoice('starting'); api.postMessage({ type: 'voiceStart' }); } else if (voiceState === 'recording') { setVoice('writing'); api.postMessage({ type: 'voiceStop' }); } }
+voiceButton.addEventListener('click', toggleVoice);
+function updateJumpLatest():void{setHidden(jumpLatest,document.body.dataset.empty==='true'||messages.scrollHeight-messages.scrollTop-messages.clientHeight<240);}
+jumpLatest.addEventListener('click',()=>{messages.scrollTo({top:messages.scrollHeight,behavior:'smooth'});setHidden(jumpLatest,true);});
+messages.addEventListener('scroll',()=>{if(!stickyFrame)stickyFrame=requestAnimationFrame(()=>{stickyFrame=0;updateStickyPrompt();updateJumpLatest();});},{passive:true});
 stickyToggle.addEventListener('click',()=>{const open=!stickyPrompt.classList.contains('expanded');stickyPrompt.classList.toggle('expanded',open);setAttr(stickyToggle,'aria-expanded',String(open));setText(stickyToggle,open?'Show less':'Show more');});
 function reconcile(parent:HTMLElement,nodes:HTMLElement[]):void{
   const wanted=new Set<Node>(nodes);for(const child of [...parent.childNodes])if(!wanted.has(child))parent.removeChild(child);
@@ -203,6 +285,8 @@ function rowNode(row: ChatRow, expandReasoning: boolean): { node: HTMLElement; b
   node.className = `row ${row.kind}`;
   if (folded && row.kind === 'reasoning' && expandReasoning) (node as HTMLDetailsElement).open = true;
   const label = document.createElement(folded ? 'summary' : 'h2');
+  // 0.7.7: the "You" / "Xedoc" labels are for screen readers only.
+  if (row.kind === 'user' || row.kind === 'assistant') label.classList.add('sr-only');
   const body = document.createElement('div'); body.className = 'body';
   node.append(label, body);
   return { node, body, label };
@@ -238,6 +322,18 @@ let steeringShown = '[]';
 function setHidden(node: HTMLElement, hidden: boolean): void { if (node.hidden !== hidden) node.hidden = hidden; }
 function setText(node: HTMLElement, text: string): void { if (node.textContent !== text) node.textContent = text; }
 function setAttr(node: Element, name: string, value: string): void { if (node.getAttribute(name) !== value) node.setAttribute(name, value); }
+/** 0.7.7: an opened step shows what went in (IN) and what came out (OUT); an edit shows its changed lines.
+ *  The same parts are a plain text in the Brief view and boxes in the Detailed view (chat.css). */
+function stepBody(row: ChatRow): HTMLElement {
+  const step = row.step;
+  if (!step || (step.input === undefined && step.output === undefined)) { const pre = document.createElement('pre'); pre.textContent = row.text; return pre; }
+  const io = document.createElement('div'); io.className = 'step-io';
+  const part = (key: string, className: string): [HTMLElement, HTMLElement] => { const line = document.createElement('div'); line.className = `io-row ${className}`; const label = document.createElement('span'); label.className = 'io-key'; label.textContent = key; const pre = document.createElement('pre'); line.append(label, pre); io.append(line); return [line, pre]; };
+  if (step.input) part('IN', 'io-in')[1].textContent = step.input;
+  if (step.kind === 'edit') { const pre = part('', 'io-diff')[1]; for (const text of (step.output ?? '').split('\n')) { const span = document.createElement('span'); span.className = text.startsWith('+') && !text.startsWith('+++') ? 'io-add' : text.startsWith('-') && !text.startsWith('---') ? 'io-del' : ''; span.textContent = `${text}\n`; pre.append(span); } }
+  else if (step.output) part('OUT', 'io-out')[1].textContent = step.output;
+  return io;
+}
 function render(next: ChatState, expandReasoning: boolean, preferences: ChatUiPreferences = {}, defaultStepsView: StepsView = 'brief'): void {
   state = next;saveDraft();
   const interacting=messages.querySelector('.row.user:hover,button:hover,button:focus-visible')!==null;
@@ -255,9 +351,14 @@ function render(next: ChatState, expandReasoning: boolean, preferences: ChatUiPr
     let view = rows.get(row.id);
     if (!view) { view = rowNode(row, expandReasoning); rows.set(row.id, view); }
     if (view.status !== row.status) { view.status = row.status; view.node.dataset.status = row.status; }
-    const labelKey = `${row.kind}\u0001${row.status}\u0001${row.title}`;
+    const labelKey = `${row.kind}\u0001${row.status}\u0001${row.title}\u0001${row.step ? `${row.step.kind}\u0001${row.step.detail}\u0001${row.step.added ?? ''}\u0001${row.step.removed ?? ''}` : ''}\u0001${next.cwd}`;
     if (view.labelKey !== labelKey) { view.labelKey = labelKey; view.label.replaceChildren();
-    if (row.kind === 'tool' || row.kind === 'reasoning') { const icon = document.createElement('i'); icon.className = `codicon codicon-${row.status === 'running' ? 'loading codicon-modifier-spin' : row.status === 'ok' ? 'check' : 'error'}`; icon.setAttribute('aria-hidden', 'true'); const title=document.createElement('span');title.className='step-title';title.textContent=stepTitle(row);const chevron=document.createElement('i');chevron.className='codicon codicon-chevron-right step-chevron';chevron.setAttribute('aria-hidden','true');view.label.append(chevron,icon,title); }
+    // 0.7.7: a step line - a dot, a bold kind and a detail (files, the command); the arrow shows on hover and when open.
+    if (row.kind === 'tool' || row.kind === 'reasoning') { const line = stepLine(row, next.cwd); const mark = document.createElement('span'); mark.className = 'step-mark'; mark.setAttribute('aria-hidden', 'true');
+      const title = document.createElement('span'); title.className = 'step-title'; title.dataset.kind = line.type; title.title = stepTitle(row); const kind = document.createElement('b'); kind.className = 'step-kind'; kind.textContent = line.kind; title.append(kind);
+      const add = (className: string, text: string): void => { const span = document.createElement('span'); span.className = className; span.textContent = text; title.append(' ', span); };
+      if (line.detail) add('step-detail', line.detail); if (line.added !== undefined) { add('step-plus', `+${line.added}`); add('step-minus', `−${line.removed ?? 0}`); } if (line.failed) add('step-failed', 'failed');
+      const chevron = document.createElement('i'); chevron.className = 'codicon codicon-chevron-right step-chevron'; chevron.setAttribute('aria-hidden', 'true'); view.label.append(mark, title, chevron); }
     else view.label.textContent = row.kind === 'user' ? 'You' : row.kind === 'assistant' ? 'Xedoc' : row.title; }
     if (view.text !== row.text) {
       if (row.kind === 'assistant') {
@@ -274,9 +375,9 @@ function render(next: ChatState, expandReasoning: boolean, preferences: ChatUiPr
           target.body.innerHTML = renderMarkdown(row.text); target.markdownAt = now; target.text = row.text;
         }
       }
-      else if (row.kind === 'tool') { const pre = document.createElement('pre'); pre.textContent = row.text; view.body.replaceChildren(pre);
+      else if (row.kind === 'tool') { view.body.replaceChildren(stepBody(row));
         for (const [index, change] of (row.changes ?? []).entries()) {
-          const button = document.createElement('button'); button.type = 'button'; button.textContent = `Open diff · ${change.path}`;
+          const button = document.createElement('button'); button.type = 'button'; button.textContent = `Open diff · ${pathInFolder(change.path, next.cwd)}`;
           button.addEventListener('click', () => api.postMessage({ type: 'diff', rowId: row.id, index })); view.body.append(button);
         } }
       else view.body.textContent = row.text;
@@ -314,7 +415,7 @@ function render(next: ChatState, expandReasoning: boolean, preferences: ChatUiPr
   currentSteps = preferences.stepsView ?? defaultStepsView;
   setText(element('stepsLabel'),currentSteps==='detailed'?'Detailed':'Brief');setAttr(element('stepsIcon'),'class','codicon codicon-'+(currentSteps==='detailed'?'list-tree':'list-flat'));setAttr(element('stepsView'),'title','Steps view: '+(currentSteps==='detailed'?'Detailed':'Brief'));
   if (stickToBottom) messages.scrollTop = messages.scrollHeight;
-  updateStickyPrompt();
+  updateStickyPrompt();updateJumpLatest();
   setText(element('modelName'),next.settings.model||'Backend model');
   const effort=effortLabel(next.settings);setText(element('effortName'),effort.charAt(0).toUpperCase()+effort.slice(1));setAttr(element('modelEffort'),'title',`${next.settings.model||'Backend model'} · ${effort}. Choose model and reasoning effort`);
   const mode = inferMode(next.settings.sandbox, next.settings.approvalPolicy, next.settings.reviewer);
@@ -441,12 +542,17 @@ document.addEventListener('keydown', event => {
 window.addEventListener('message', event => {
   const message = event.data;chatTools.receive(message);
   // A fork of an added message opens with the first and added messages ready in the box (0.6.0, not sent).
-  if (message.type === 'prefill' && typeof message.text === 'string') { if (!input.value.trim()) { input.value = message.text; saveDraft(); resizeInput(); controls(); if (document.hasFocus()) input.focus(); } return; }
+  if (message.type === 'prefill' && typeof message.text === 'string') { if (!input.value.trim()) { setInputText(message.text); if (document.hasFocus()) input.focus(); } return; }
   if(message.type==='state')uiPolicy=message.policy??{};
   if (message.type === 'pickerOptions') { models = message.models;editorContext={currentFile:message.currentFile,currentSelection:message.currentSelection};skills=Array.isArray(message.skills)?message.skills:[];popups.refresh(); }
   if (message.type === 'skills' && Array.isArray(message.skills)) { skills = message.skills; popups.refresh(); }
   if (message.type === 'focusComposer') focusComposerSoon();
-  if (message.type === 'remembered') { input.value=''; saveDraft(); resizeInput(); controls(); }
+  if (message.type === 'remembered') setInputText('');
+  if (message.type === 'voiceToggle') toggleVoice();
+  if (message.type === 'voiceLevel' && typeof message.level === 'number' && voiceState === 'recording') { waveLevels.push(Math.max(0, Math.min(1, message.level))); voiceWave.dataset.samples = String(++waveSamples); drawWave(); }
+  if (message.type === 'voice') setVoice(message.available === true ? (voiceState === 'off' ? 'idle' : voiceState) : 'off');
+  if (message.type === 'voiceState' && ['idle', 'recording', 'writing'].includes(String(message.state))) { if (voiceState !== 'off') setVoice(message.state as typeof voiceState); }
+  if (message.type === 'voiceText' && typeof message.text === 'string') { if (voiceState !== 'off') setVoice('idle'); if (message.text) { setInputText(message.text); input.focus(); } }
   if (message.type === 'openPopup') popups.open(message.popup);
   if (message.type === 'state') document.body.dataset.chatTheme = 'vscode';
   if(message.type==='infoCard')showInfo(message.title,message.lines,message.usage===true);
@@ -460,7 +566,8 @@ window.addEventListener('message', event => {
   }
   if (message.type === 'sent') {
     sending = false;attachments=attachments.filter(item=>!(message.attachmentIds??[]).includes(item.id));renderAttachments();
-    if (input.value === submitted) input.value = '';
+    if (input.value === submitted) setInputText('');
+    historyIndex = -1;
     saveDraft(); resizeInput(); controls();
   }
   if (message.type === 'actionError') {if(message.uploadId){pendingUploads.delete(message.uploadId);sendWhenReady=undefined;} popups.close(true); sending = false;renderAttachments(); for (const button of element('approvals').querySelectorAll<HTMLButtonElement>('button:not([data-locked])')) button.disabled = false; controls(); }

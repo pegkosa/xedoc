@@ -10,7 +10,7 @@ const defaults=():Preferences=>structuredClone(PREFERENCE_DEFAULTS);
 test('every ordinary manifest setting has an inline preference or an existing policy/auth/sub-agent control',()=>{
  const manifest=JSON.parse(readFileSync('package.json','utf8'));const editable=Object.keys(PREFERENCE_DEFAULTS);
  for(const key of Object.keys(manifest.contributes.configuration.properties)){const name=key.slice(6);assert.ok(editable.includes(name)||name==='maxSubAgents'||name==='forcedLoginMethod'||name.startsWith('policy.'),name);}
- assert.equal(manifest.version,'0.7.6');assert.equal(manifest.contributes.commands.find((entry:{command:string})=>entry.command==='xedoc.account').title,'Xedoc Settings');
+ assert.equal(manifest.version,'0.7.7');assert.equal(manifest.contributes.commands.find((entry:{command:string})=>entry.command==='xedoc.account').title,'Xedoc Settings');
 });
 test('all ordinary preferences accept valid values, including off warnings, optional costs, sounds and paths',()=>{
  const examples:Preferences={...defaults(),codexPath:'/custom/codex',home:'/custom/profile',defaultModel:'gpt-6.2-sol',defaultReasoningEffort:'high',defaultMode:'write',stepsView:'detailed',autoTitle:false,showReasoning:true,notifyOnFinish:false,costRates:{model:{input:1,output:2,cachedInput:0,cacheWriteInput:1}},'usage.warningLimit':{period:'week',tokens:50000},'sound.enabled':true,'sound.onlyWhenHidden':false,'sound.onFinish':'none','sound.onApproval':'custom','sound.onError':'pulse','sound.volume':0};
@@ -25,10 +25,10 @@ test('model and mode defaults respect current IT policy and choose a supported e
  assert.throws(()=>preferenceUpdates('defaultModel','gpt-6.2-sol',defaults(),designModels,policy),/IT policy/);assert.throws(()=>preferenceUpdates('defaultMode','auto',defaults(),designModels,policy),/IT policy/);
  assert.deepEqual(preferenceUpdates('defaultModel','gpt-6.2-astra',defaults(),designModels,policy),{defaultModel:'gpt-6.2-astra',defaultReasoningEffort:'xhigh'});
 });
-test('settings render six balanced cards with approved controls and plain privacy',()=>{
+test('settings render six balanced cards plus the full-width Voice card, with approved controls and plain privacy',()=>{
  const preferences={...defaults(),costRates:{'model"><img src=x>':{input:1,output:2}},'secrets.patterns':['SECRET_[A-Z]+']};
  const html=accountContent({signedIn:false,program:{source:'setting',path:'/long/<codex>'}},{home:'/profile/<xedoc>',configured:0,running:0,preferences,models:designModels,policy:resolvePolicy({}, {allowedModels:['gpt-6.2-astra'],highestMode:'read-only',maxSubAgents:2}).policy});
- assert.equal((html.match(/class="account-card xedoc-card/g)??[]).length,6);assert.ok(!html.includes('account-nav'));assert.ok(!html.includes('View details'));assert.ok(!html.includes('<img'));assert.ok(html.includes('Set by your IT policy'));assert.ok(!html.includes('data-copy-target="programPath"'));assert.ok(!html.includes('data-copy-target="homePath"'));assert.ok(html.includes('title="/profile/&lt;xedoc&gt;"'));assert.ok(!html.includes('data-add-pattern'));assert.ok(!html.includes('data-add-rate'));assert.ok(!html.includes('section-advanced'));assert.ok(html.includes('No MCP servers configured'));
+ assert.equal((html.match(/class="account-card xedoc-card/g)??[]).length,7);assert.ok(html.includes('id="section-voice"'));assert.ok(html.includes('data-action="installVoice"'),'without Xedoc Voice the card offers it');assert.ok(!html.includes('account-nav'));assert.ok(!html.includes('View details'));assert.ok(!html.includes('<img'));assert.ok(html.includes('Set by your IT policy'));assert.ok(!html.includes('data-copy-target="programPath"'));assert.ok(!html.includes('data-copy-target="homePath"'));assert.ok(html.includes('title="/profile/&lt;xedoc&gt;"'));assert.ok(!html.includes('data-add-pattern'));assert.ok(!html.includes('data-add-rate'));assert.ok(!html.includes('section-advanced'));assert.ok(html.includes('No MCP servers configured'));
  for(const key of Object.keys(defaults()).filter(key=>!['costRates','home','showReasoning','usage.warningLimit'].includes(key)))assert.ok(html.includes(`data-setting="${key}"`),key);
 });
 test('malformed settings remain reviewable and no normalization writes to configuration',()=>{

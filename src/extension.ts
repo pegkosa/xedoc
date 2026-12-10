@@ -69,6 +69,7 @@ import { CHAT_COMMANDS, chatCommand, commandDisabled } from './chat/commands';
 import { INIT_PROMPT } from './chat/initPrompt';
 import { contextInfo } from './chat/composer';
 import { describeMode } from './chat/modes';
+import { VOICE_COMMANDS, voiceKey, saveVoiceKey, transcribe } from './chat/voice';
 
 /** Visible result of "Reload settings": time, count and added/removed servers (a repeated reload shows a new time). */
 function mcpReloadedText(result:{count:number;added:string[];removed:string[]}|undefined):string{
@@ -139,6 +140,12 @@ class Xedoc implements vscode.Disposable {
   private readonly closedWebviews=new WeakSet<object>();
   private readonly panelWebviews=new WeakMap<vscode.WebviewPanel,vscode.Webview>();
   private panels = new Map<string, vscode.WebviewPanel>();
+  /** 0.7.7: the microphone button - shown when Xedoc Voice answers; one chat records at a time; the last recording is kept for Try again. */
+  private voiceAvailable = false;
+  private voiceChat: string | undefined;
+  private lastVoice: { id: string; wav: string } | undefined;
+  /** While a chat records: the loudness 10 times per second for its live waveform. */
+  private voiceLevelTimer: ReturnType<typeof setInterval> | undefined;
   private restoringPanels = new Map<string, vscode.WebviewPanel>();
   private updateTimer?: NodeJS.Timeout;
   private disposables: vscode.Disposable[] = [];
@@ -173,6 +180,9 @@ class Xedoc implements vscode.Disposable {
     this.sounds = new Sounds(context.extensionUri, () => this.webviewOf([...this.panels.values()].find(panel => !!this.webviewOf(panel)&&panel.visible)) ?? this.webviewOf([...this.panels.values()][0]) ?? (this.pageKind!=='mcp'?this.webviewOf(this.pagePanel):undefined),()=>this.soundFiles);
     this.status.command = 'xedoc.chats.focus'; this.status.text = '$(comment-discussion) Xedoc · 0 running'; this.status.show();
     this.disposables.push(this.status, this.diffs, this.sounds);
+    // 0.7.7: Xedoc Voice installed or removed: show or hide the microphone button without a restart.
+    if (typeof vscode.extensions.onDidChange === 'function') this.disposables.push(vscode.extensions.onDidChange(() => void this.refreshVoice()));
+    this.disposables.push({ dispose: () => this.stopVoiceLevels() });
     this.chatPreferences = context.globalState.get('chatPreferences', {});
     this.pins = context.globalState.get('pinnedChats', []);
     this.tree.allFolders = context.workspaceState.get('allFolders', false);
@@ -201,6 +211,11 @@ class Xedoc implements vscode.Disposable {
     command('setCodexPath', () => this.setCodexPath());
     command('importMcp', () => this.importMcp());
     command('importMcpClaude', () => this.importMcpClaude());
+    // 0.7.7: Ctrl+Alt+M (changeable in Keyboard Shortcuts) starts and stops dictation in the focused chat.
+    command('voiceToggle', async () => {
+      if (!this.voiceAvailable) { if (await vscode.window.showInformationMessage('Dictation needs the free extension Xedoc Voice.', 'Get Xedoc Voice…') === 'Get Xedoc Voice…') await vscode.commands.executeCommand('extension.open', 'pegkosa.xedoc-voice'); return; }
+      const panel = [...this.panels.values()].find(item => !!this.webviewOf(item) && item.active); await this.post(this.webviewOf(panel), { type: 'voiceToggle' });
+    });
     command('search', value=>{if(value==='inChat'){const panel=[...this.panels.values()].find(panel=>!!this.webviewOf(panel)&&panel.active);void this.post(this.webviewOf(panel),{type:'findInChat'});}else this.searchChats();});
     command('clearSearch', async () => { this.query = ''; this.tree.searchText = ''; await this.refresh(); });
     for (const action of ['rename', 'pin', 'unpin', 'archive', 'unarchive', 'delete', 'moveToGroup', 'fork'] as const) command(action, (node, selection) => this.chatAction(action, node, selection));
@@ -344,6 +359,7 @@ class Xedoc implements vscode.Disposable {
     if(this.usagePanel===panel){this.usagePanel=undefined;this.usageRendered='';}
     const removed:string[]=[];
     for(const [id,value]of this.panels)if(value===panel){this.panels.delete(id);removed.push(id);}
+    if(this.voiceChat&&removed.includes(this.voiceChat)){this.voiceChat=undefined;this.stopVoiceLevels();void Promise.resolve(vscode.commands.executeCommand(VOICE_COMMANDS.cancel)).catch(()=>undefined);}
     for(const [id,value]of this.restoringPanels)if(value===panel)this.restoringPanels.delete(id);
     this.closedWebviews.add(webview);
     for(const id of removed){this.rowSyncs.delete(id);this.lastStateHeader.delete(id);this.cancelEdit(id,false);void this.discardUnusedChat(id).catch(error=>{if(!this.disposed)this.report(error);});}
@@ -636,6 +652,9 @@ class Xedoc implements vscode.Disposable {
     if (message.type === 'newChat') return this.newChat();
     if (message.type === 'importMcp') return this.importMcp();
     if (message.type === 'importMcpClaude') return this.importMcpClaude();
+    // 0.7.7: opens Xedoc Voice in the Extensions view; the user sees it there and installs it.
+    if (message.type === 'installVoice') return vscode.commands.executeCommand('extension.open', 'pegkosa.xedoc-voice');
+    if (message.type === 'voiceShortcut') return vscode.commands.executeCommand('workbench.action.openGlobalKeybindings', '@command:xedoc.voiceToggle');
     if (message.type === 'addMcpServer') return this.showMcp(undefined, true);
     if (message.type !== 'login' && message.type !== 'logout') return;
     if (this.accountBusy) return;
@@ -680,7 +699,7 @@ class Xedoc implements vscode.Disposable {
     this.scheduleUpdate();
   }
 
-  private async showAccount(connect=true,error?:unknown):Promise<void>{
+  private async showAccount(connect=true,error?:unknown):Promise<void>{void this.refreshVoice();
     this.showPage('account');
     this.postAccount(error);
     if (connect) {
@@ -701,7 +720,7 @@ class Xedoc implements vscode.Disposable {
     if(webview){
       const config=vscode.workspace.getConfiguration('xedoc');const preferences=readPreferences((key,fallback)=>config.get(key,fallback));
       const models=[...this.service?.availableModels??[]].sort((a,b)=>Number(b.isDefault)-Number(a.isDefault));
-      const details=maskDisplay({mcpReloading:this.mcpReloading,home:this.codexHome??'~/.xedoc',configured:this.mcp?.servers.size??0,running:[...this.mcp?.servers.values()??[]].filter(server=>server.status==='connected').length,servers:this.serverSummaries(),usage:this.usagePeriods(),usageZone:this.usageZone,sounds:this.sounds.settings(),soundFiles:this.soundFiles,maxSubAgents:this.selectedMaxSubAgents(),subAgentRestartRequired:this.launchedMaxSubAgents!==undefined&&this.selectedMaxSubAgents()!==this.launchedMaxSubAgents,subAgentCap:this.policy?.resolved.policy.maxSubAgents,analyticsLocked:this.policy?.resolved.locks.analytics,feedbackLocked:this.policy?.resolved.locks.feedback,preferences,models,policy:this.policy.resolved.policy,workspaceOverrides:Object.keys(PREFERENCE_DEFAULTS).filter(key=>config.inspect(key)?.workspaceValue!==undefined)},this.masker);
+      const details=maskDisplay({mcpReloading:this.mcpReloading,home:this.codexHome??'~/.xedoc',configured:this.mcp?.servers.size??0,running:[...this.mcp?.servers.values()??[]].filter(server=>server.status==='connected').length,servers:this.serverSummaries(),usage:this.usagePeriods(),usageZone:this.usageZone,sounds:this.sounds.settings(),soundFiles:this.soundFiles,maxSubAgents:this.selectedMaxSubAgents(),voiceInstalled:this.voiceAvailable,subAgentRestartRequired:this.launchedMaxSubAgents!==undefined&&this.selectedMaxSubAgents()!==this.launchedMaxSubAgents,subAgentCap:this.policy?.resolved.policy.maxSubAgents,analyticsLocked:this.policy?.resolved.locks.analytics,feedbackLocked:this.policy?.resolved.locks.feedback,preferences,models,policy:this.policy.resolved.policy,workspaceOverrides:Object.keys(PREFERENCE_DEFAULTS).filter(key=>config.inspect(key)?.workspaceValue!==undefined)},this.masker);
       if(!this.settingsRendered){webview.html=accountHtml(webview,this.context.extensionUri,state,details,String(this.pageEpoch));this.settingsRendered=true;}
       else void this.post(webview,{type:'settingsContent',html:accountContent(state,details)});
     }
@@ -1231,8 +1250,11 @@ class Xedoc implements vscode.Disposable {
     if(message.type==='usage'){this.showUsage();return;}
     if(await this.copyMessage(message,webview))return;
     if(this.webviewOf(panel)!==webview)return;
-    if (message.type === 'ready') { this.resyncChat(id); this.postState(id); const openedAt = this.focusOnReady.get(id); if (openedAt !== undefined) { this.focusOnReady.delete(id); if (panel.active && this.sidebarInteractionAt <= openedAt) { try { panel.reveal(panel.viewColumn, false); void this.post(webview, { type: 'focusComposer' }); } catch { /* closed meanwhile */ } } } await this.postPickerOptions(id); void this.hooksNotice(id).catch(() => undefined); const prefill=this.pendingPrefill.get(id);if(prefill!==undefined){this.pendingPrefill.delete(id);void this.post(webview,{type:'prefill',text:prefill});} return; }
+    if (message.type === 'ready') { this.resyncChat(id); this.postState(id); void this.refreshVoice(webview); const openedAt = this.focusOnReady.get(id); if (openedAt !== undefined) { this.focusOnReady.delete(id); if (panel.active && this.sidebarInteractionAt <= openedAt) { try { panel.reveal(panel.viewColumn, false); void this.post(webview, { type: 'focusComposer' }); } catch { /* closed meanwhile */ } } } await this.postPickerOptions(id); void this.hooksNotice(id).catch(() => undefined); const prefill=this.pendingPrefill.get(id);if(prefill!==undefined){this.pendingPrefill.delete(id);void this.post(webview,{type:'prefill',text:prefill});} return; }
     if (message.type === 'pickerOptions') { await this.postPickerOptions(id); return; }
+    if (message.type === 'voiceStart') { await this.voiceStart(id, webview); return; }
+    if (message.type === 'voiceStop') { await this.voiceStop(id, webview); return; }
+    if (message.type === 'voiceCancel') { await this.voiceCancel(id, webview); return; }
     if (message.type === 'remember' && typeof message.text === 'string' && message.text.trim()) { await this.rememberCommand(id, message.text.trim(), webview); return; }
     if (message.type === 'addSkill' && typeof message.id === 'string') { const service = await this.backend(); const state = await service.open(id); const skill = (await service.skills(state.cwd)).find(item => skillId(item) === message.id); if (!skill) throw new Error('This skill is no longer available. Open the / menu again.'); await this.acceptAttachment(id, { id: randomUUID(), kind: 'skill', name: skill.name, path: skill.path }); void this.post(webview, { type: 'attachmentStored', uploadId: message.uploadId }); return; }
     if (message.type === 'chatFocus' && typeof message.focused === 'boolean') { await vscode.commands.executeCommand('setContext', 'xedoc.chatFocus', message.focused && panel.active); return; }
@@ -1294,6 +1316,65 @@ class Xedoc implements vscode.Disposable {
     }
     else if (message.type === 'openLink' && typeof message.href === 'string') await this.openLink(message.href, service.chats.get(id)?.cwd);
     else if (message.type === 'openFileReference' && typeof message.reference === 'string') await this.openFileReference(message.reference, service.chats.get(id)?.cwd);
+  }
+
+  /** 0.7.7: asks Xedoc Voice whether it is there; the chat pages show or hide the microphone button. */
+  private async refreshVoice(webview?: vscode.Webview): Promise<void> {
+    let available = false;
+    try { const status: unknown = await vscode.commands.executeCommand(VOICE_COMMANDS.status); available = !!status && typeof status === 'object'; } catch { available = false; }
+    const changed = available !== this.voiceAvailable; this.voiceAvailable = available;
+    if (!available) { this.voiceChat = undefined; this.stopVoiceLevels(); }
+    if (webview) void this.post(webview, { type: 'voice', available });
+    if (changed) { for (const panel of this.panels.values()) { const other = this.webviewOf(panel); if (other && other !== webview) void this.post(other, { type: 'voice', available }); } if (this.accountPanel) this.postAccount(); }
+  }
+  private async voiceStart(id: string, webview: vscode.Webview): Promise<void> {
+    if (this.voiceChat && this.voiceChat !== id) { const other = this.webviewOf(this.panels.get(this.voiceChat)); await this.voiceCancel(this.voiceChat, other); }
+    try { await vscode.commands.executeCommand(VOICE_COMMANDS.start); this.voiceChat = id; void this.post(webview, { type: 'voiceState', state: 'recording' }); this.startVoiceLevels(id, webview); }
+    catch (error) { void this.post(webview, { type: 'voiceState', state: 'idle' }); void vscode.window.showWarningMessage(`Xedoc Voice: ${error instanceof Error ? error.message : String(error)}`); }
+  }
+  private async voiceStop(id: string, webview: vscode.Webview): Promise<void> {
+    if (this.voiceChat !== id) { void this.post(webview, { type: 'voiceState', state: 'idle' }); return; }
+    this.voiceChat = undefined; this.stopVoiceLevels(); void this.post(webview, { type: 'voiceState', state: 'writing' });
+    let wav = '', seconds = 0;
+    try { const result: unknown = await vscode.commands.executeCommand(VOICE_COMMANDS.stop); if (result && typeof result === 'object') { const value = result as { wav?: unknown; seconds?: unknown }; wav = typeof value.wav === 'string' ? value.wav : ''; seconds = typeof value.seconds === 'number' ? value.seconds : 0; } }
+    catch (error) { void this.post(webview, { type: 'voiceState', state: 'idle' }); void vscode.window.showWarningMessage(`Xedoc Voice: ${error instanceof Error ? error.message : String(error)}`); return; }
+    if (!wav || seconds < 0.3) { void this.post(webview, { type: 'voiceState', state: 'idle' }); void vscode.window.showInformationMessage('Xedoc Voice: nothing was recorded.'); return; }
+    this.lastVoice = { id, wav }; await this.voiceText(id, webview, wav);
+  }
+  /** Speech to text with the Codex API key of Xedoc's home; with a ChatGPT sign-in, a separate key asked once. */
+  private async voiceText(id: string, webview: vscode.Webview, wav: string): Promise<void> {
+    const home = this.xedocHomePath(); let key = await voiceKey(home);
+    if (!key) {
+      key = (await vscode.window.showInputBox({ title: 'Xedoc Voice: OpenAI API key for speech to text', prompt: 'You sign in to Codex with ChatGPT, so speech to text needs an OpenAI API key. Xedoc saves it in its folder, readable only by you.', password: true, ignoreFocusOut: true, validateInput: value => value.trim().startsWith('sk-') ? undefined : 'An OpenAI API key starts with sk-' }))?.trim();
+      if (!key) { void this.post(webview, { type: 'voiceState', state: 'idle' }); return; }
+      await saveVoiceKey(home, key);
+    }
+    // Tests use a local fake speech service; nothing else can change where the recording goes.
+    const test = process.env.XEDOC_TRANSCRIBE_URL, endpoint = test && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(test) ? test : undefined;
+    try {
+      const text = await transcribe(wav, key, { endpoint });
+      if (this.lastVoice?.id === id) this.lastVoice = undefined;
+      void this.post(webview, { type: 'voiceText', text });
+    } catch (error) {
+      void this.post(webview, { type: 'voiceState', state: 'idle' });
+      const choice = await vscode.window.showErrorMessage(`Xedoc Voice: ${error instanceof Error ? error.message : String(error)} The recording is kept.`, 'Try again');
+      if (choice === 'Try again' && this.lastVoice?.id === id) { void this.post(webview, { type: 'voiceState', state: 'writing' }); await this.voiceText(id, webview, this.lastVoice.wav); }
+    }
+  }
+  private startVoiceLevels(id: string, webview: vscode.Webview): void {
+    this.stopVoiceLevels(); let busy = false;
+    this.voiceLevelTimer = setInterval(() => {
+      if (busy || this.voiceChat !== id) return; busy = true;
+      Promise.resolve(vscode.commands.executeCommand(VOICE_COMMANDS.level)).then(result => {
+        const value = result && typeof result === 'object' ? (result as { level?: unknown }).level : undefined;
+        if (this.voiceChat === id) void this.post(webview, { type: 'voiceLevel', level: typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0 });
+      }, () => undefined).finally(() => { busy = false; });
+    }, 100);
+  }
+  private stopVoiceLevels(): void { if (this.voiceLevelTimer !== undefined) { clearInterval(this.voiceLevelTimer); this.voiceLevelTimer = undefined; } }
+  private async voiceCancel(id: string, webview: vscode.Webview | undefined): Promise<void> {
+    if (this.voiceChat === id) { this.voiceChat = undefined; this.stopVoiceLevels(); try { await vscode.commands.executeCommand(VOICE_COMMANDS.cancel); } catch { /* Xedoc Voice is gone: nothing records */ } }
+    if (webview) void this.post(webview, { type: 'voiceState', state: 'idle' });
   }
 
   private async saveChatChoices(state:ChatState):Promise<void>{

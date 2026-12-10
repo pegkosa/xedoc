@@ -2,7 +2,7 @@
   "name": "xedoc",
   "displayName": "Xedoc",
   "description": "Chat with the Codex CLI in VS Code: chats in editor tabs, a chat list, live answers, approvals and MCP servers. An independent project, not made by OpenAI.",
-  "version": "0.7.6",
+  "version": "0.7.7",
   "publisher": "pegkosa",
   "preview": true,
   "pricing": "Free",
@@ -370,6 +370,12 @@
         "title": "MCP settings",
         "category": "Xedoc",
         "icon": "$(settings-gear)"
+      },
+      {
+        "command": "xedoc.voiceToggle",
+        "title": "Start or Stop Dictation",
+        "category": "Xedoc",
+        "icon": "$(mic)"
       }
     ],
     "menus": {
@@ -865,6 +871,12 @@
         "mac": "cmd+f",
         "when": "xedoc.chatFocus && activeWebviewPanelId == xedoc.chat",
         "args": "inChat"
+      },
+      {
+        "command": "xedoc.voiceToggle",
+        "key": "ctrl+alt+m",
+        "mac": "cmd+alt+m",
+        "when": "xedoc.chatFocus && activeWebviewPanelId == xedoc.chat"
       }
     ]
   },

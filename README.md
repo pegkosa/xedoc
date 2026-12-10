@@ -12,7 +12,8 @@
 - **Chat list in the side bar.** Pin chats, put them in coloured groups, search, archive, delete, and switch between *This folder* and *All folders*.
 - **Live answers.** Markdown, tables, code blocks with Copy, and file links. Files that Codex mentions open on click: Xedoc asks Codex to write each file with its full path from the chat's folder. If a file is not there, a note offers to search the folder. A live line shows what Codex is doing (*Thinking…*, *Working… · running a command*, *Writing…*) and for how long.
 - **Your message stays in view.** While you scroll through a long answer, the message that started it stays at the top, shortened to 3 lines (**Show more** opens it).
-- **Brief or Detailed steps.** Brief folds each answer's commands and reasoning into one quiet line. Detailed shows every step, folded.
+- **Brief or Detailed steps.** Each step is one line with a dot on a thin line: what it did (**Run**, **Read**, **Search**, **Edit**) and with which command or file. Brief folds an answer's steps into one quiet line; Detailed shows every step. Click a step to see what went in and what came out.
+- **Speak instead of typing** (with the free companion extension [**Xedoc Voice**](https://marketplace.visualstudio.com/items?itemName=pegkosa.xedoc-voice)): a microphone button in the message box, or **Ctrl+Alt+M**, records you (a live waveform shows your voice), and Xedoc puts the text in the box for you to check and send. **Settings → Voice** helps you get Xedoc Voice.
 - **Steer or queue.** While Codex works, **Enter** adds your message to the running answer, and **Alt+Enter** queues it as a new message.
 - **Edit, Undo and Fork** under your messages. Undo reverts the file edits Codex made after that message; you choose the files.
 - **Changed files** after each answer, with a diff for each file.
@@ -71,8 +72,11 @@ Click the mode button or press **Shift+Tab** in the message box.
 | / | Commands. |
 | Ctrl+F / Cmd+F | Find in this chat. |
 | Ctrl+L | Clear the screen (the conversation continues). |
-| Esc | Cancel editing a message, close a menu or the search. |
+| ↑ / ↓ | On the first / last line of the message box: your earlier messages of this chat; after the newest, your unsent text returns. |
+| Ctrl+Z / Ctrl+Y | Undo / redo in the message box, also for the changes Xedoc makes there (sent text, dictation, ↑ / ↓). |
+| Esc | Cancel editing a message, a recording, or close a menu or the search. |
 | Ctrl+Alt+X / Cmd+Alt+X | New chat. |
+| Ctrl+Alt+M / Cmd+Alt+M | In a chat: start or stop dictation (with Xedoc Voice). Change it in **Keyboard Shortcuts** ("Xedoc: Start or Stop Dictation"). |
 
 ## Commands
 
@@ -136,9 +140,10 @@ url = "https://mcp.example.com/mcp"        # a server on the web
 ## Your data
 
 - Xedoc runs Codex with its own profile folder, **`~/.xedoc`** (`%USERPROFILE%\.xedoc` on Windows), separate from your normal `~/.codex`. Codex keeps your API key, chats and configuration there. Change it with `xedoc.home`.
-- **Xedoc has no telemetry** and sends no data anywhere. Its only own network use is the MCP reachability check above (a name lookup and a plain connection to the addresses in your MCP settings). Codex sends your messages and the files it reads to OpenAI to get answers; MCP servers make their own connections. Xedoc turns off Codex's analytics and feedback uploads.
+- **Xedoc has no telemetry** and sends no data anywhere. Its only own network use is the MCP reachability check above (a name lookup and a plain connection to the addresses in your MCP settings) and, only when you dictate with Xedoc Voice, the recording sent to OpenAI's speech-to-text service with your OpenAI key. Codex sends your messages and the files it reads to OpenAI to get answers; MCP servers make their own connections. Xedoc turns off Codex's analytics and feedback uploads.
 - **Auto titles** (`xedoc.autoTitle`, on by default) make one small extra request after the first message of a new chat to give it a short name. Turn it off to keep the first line as the name.
 - Attached files are copied into `~/.xedoc/attachments`. Deleting a chat deletes its copies.
+- **Dictation** (with Xedoc Voice): the microphone is open only between your two clicks. The recording stays in memory and is sent once to OpenAI's speech-to-text service; it is never saved to a file. If you sign in to Codex with an API key, that key is used. With a ChatGPT sign-in, Xedoc asks once for an OpenAI API key and keeps it in `~/.xedoc/voice.json`, readable only by you.
 - **Import from Claude** reads only the MCP server parts of the Claude Code and Claude Desktop settings files, and only when you use it.
 - Usage numbers are stored locally in VS Code, without message text.
 - With automatic memory on, Codex keeps notes about your chats in `~/.xedoc/memories`. They stay there after you delete a chat; delete the folder to remove them.

@@ -15,6 +15,7 @@ import type { ElicitationCard } from './elicitation';
 import { restoredMode } from './modes';
 import type { UserInput } from '../protocol/v2/UserInput';
 import { REFERENCE_PLACEHOLDER } from './contextInputs';
+import type { CommandAction } from '../protocol/v2/CommandAction';
 
 export interface ChatSettings { model: string; effort: string; effortFromModelDefault?: boolean; sandbox: SandboxMode; approvalPolicy: AskForApproval; reviewer: ApprovalsReviewer }
 export interface ChatRow {
@@ -29,7 +30,13 @@ export interface ChatRow {
   status: 'running' | 'ok' | 'failed';
   summary?: string[];
   content?: string[];
+  /** 0.7.7: user rows only - the text the user typed (no files, images or skills), for the ↑ key in the message box. */
+  prompt?: string;
+  /** 0.7.7: steps only - what the step did, for the step lines. */
+  step?: StepInfo;
 }
+/** 0.7.7: a step line shows its kind and a short detail; opened, it shows what went in and what came out. */
+export interface StepInfo { kind: 'run' | 'read' | 'search' | 'list' | 'edit' | 'tool' | 'web' | 'agent' | 'thought' | 'other'; detail: string; input?: string; output?: string; added?: number; removed?: number }
 export interface ApprovalCard { id: RequestId; turnId: string; itemId: string; title: string; detail: string; canSession: boolean }
 export interface ChatState {
   id: string; title: string; firstMessage?:string; cwd: string; rows: ChatRow[]; settings: ChatSettings;
@@ -74,13 +81,16 @@ function trackAgents(state: ChatState, item: ThreadItem): void {
 export function rowFromItem(turnId: string, item: ThreadItem, completed: boolean): ChatRow {
   const base = { id: `${turnId}/${item.id}`, turnId, status: completed ? 'ok' as const : 'running' as const };
   switch (item.type) {
-    case 'userMessage': return { ...base, kind: 'user', title: 'You', text: item.content.filter(input=>input.type!=='text'||!input.text_elements.some(element=>element.placeholder===REFERENCE_PLACEHOLDER)).map(input => input.type === 'text' ? input.text : input.type === 'mention' ? `@${input.name}` : input.type === 'localImage' || input.type === 'image' ? '[Image]' : input.type === 'skill' ? `Skill · ${input.name}` : `[${input.type}]`).join('\n') };
+    case 'userMessage': {
+      const own = item.content.filter(input=>input.type!=='text'||!input.text_elements.some(element=>element.placeholder===REFERENCE_PLACEHOLDER));
+      return { ...base, kind: 'user', title: 'You', text: own.map(input => input.type === 'text' ? input.text : input.type === 'mention' ? `@${input.name}` : input.type === 'localImage' || input.type === 'image' ? '[Image]' : input.type === 'skill' ? `Skill · ${input.name}` : `[${input.type}]`).join('\n'), prompt: own.flatMap(input => input.type === 'text' ? [input.text] : []).join('\n') };
+    }
     case 'agentMessage': return { ...base, kind: 'assistant', title: 'Assistant', text: item.text };
-    case 'reasoning': return { ...base, kind: 'reasoning', title: 'Reasoning', text: [...item.summary, ...item.content].join('\n\n'), summary: item.summary, content: item.content };
-    case 'commandExecution': return { ...base, kind: 'tool', title: `Command · ${item.command}`, text: `${item.command}\nWorking folder: ${item.cwd}\n\n${item.aggregatedOutput ?? ''}${item.exitCode !== null ? `\nExit code: ${item.exitCode}` : ''}`, status: toolStatus(item.status, completed) };
-    case 'fileChange': return { ...base, kind: 'tool', title: `File changes · ${item.changes.length}`, text: item.changes.map(change => `${change.path}\n${change.diff}`).join('\n\n'), changes: item.changes, status: toolStatus(item.status, completed) };
-    case 'mcpToolCall': return { ...base, kind: 'tool', title: `Tool · ${item.server} / ${item.tool}`, text: JSON.stringify({ arguments: item.arguments, result: item.result, error: item.error }, null, 2), status: toolStatus(item.status, completed) };
-    case 'webSearch': return { ...base, kind: 'tool', title: `Web search · ${item.query}`, text: JSON.stringify({ action: item.action, results: item.results }, null, 2) };
+    case 'reasoning': return { ...base, kind: 'reasoning', title: 'Reasoning', text: [...item.summary, ...item.content].join('\n\n'), summary: item.summary, content: item.content, step: { kind: 'thought', detail: '' } };
+    case 'commandExecution': return { ...base, kind: 'tool', title: `Command · ${item.command}`, text: `${item.command}\nWorking folder: ${item.cwd}\n\n${item.aggregatedOutput ?? ''}${item.exitCode !== null ? `\nExit code: ${item.exitCode}` : ''}`, status: toolStatus(item.status, completed), step: commandStep(item.command, item.commandActions ?? [], item.aggregatedOutput, item.exitCode) };
+    case 'fileChange': return { ...base, kind: 'tool', title: `File changes · ${item.changes.length}`, text: item.changes.map(change => `${change.path}\n${change.diff}`).join('\n\n'), changes: item.changes, status: toolStatus(item.status, completed), step: editStep(item.changes) };
+    case 'mcpToolCall': return { ...base, kind: 'tool', title: `Tool · ${item.server} / ${item.tool}`, text: JSON.stringify({ arguments: item.arguments, result: item.result, error: item.error }, null, 2), status: toolStatus(item.status, completed), step: { kind: 'tool', detail: `${item.server} / ${item.tool}`, input: JSON.stringify(item.arguments ?? null, null, 2), output: JSON.stringify(item.error ?? item.result ?? null, null, 2) } };
+    case 'webSearch': return { ...base, kind: 'tool', title: `Web search · ${item.query}`, text: JSON.stringify({ action: item.action, results: item.results }, null, 2), step: { kind: 'web', detail: item.query } };
     case 'plan': return { ...base, kind: 'assistant', plan: true, title: 'Plan', text: item.text };
     // 0.5.7: readable agent steps instead of raw data.
     case 'subAgentActivity': {
@@ -96,6 +106,31 @@ export function rowFromItem(turnId: string, item: ThreadItem, completed: boolean
     }
     default: return { ...base, kind: 'tool', title: item.type.replace(/([A-Z])/g, ' $1').replace(/^./, value => value.toUpperCase()), text: JSON.stringify(item, null, 2), ...('status' in item ? { status: toolStatus(item.status, completed) } : {}) };
   }
+}
+
+/** 0.7.7: Codex tells what a command does (read a file, search, list files); other commands are shown as "Run". */
+export function commandStep(command: string, actions: CommandAction[], output: string | null, exitCode: number | null): StepInfo {
+  const shown = (actions.length === 1 ? actions[0]!.command : command).replace(/\s+/g, ' ').trim();
+  const result = `${output ?? ''}${exitCode !== null && exitCode !== 0 ? `${output ? '\n' : ''}Exit code: ${exitCode}` : ''}`;
+  const base = { input: actions.length === 1 ? actions[0]!.command : command, output: result };
+  if (actions.length && actions.every(action => action.type === 'read')) return { ...base, kind: 'read', detail: [...new Set(actions.map(action => action.type === 'read' ? action.path : ''))].join(', ') };
+  if (actions.length && actions.every(action => action.type === 'search')) {
+    const first = actions[0]!; const query = first.type === 'search' ? first.query : null, path = first.type === 'search' ? first.path : null;
+    return { ...base, kind: 'search', detail: [query ? `"${query}"` : '', path ? `${query ? 'in ' : ''}${path}` : ''].filter(Boolean).join(' ') || shown };
+  }
+  if (actions.length && actions.every(action => action.type === 'listFiles')) { const first = actions[0]!; return { ...base, kind: 'list', detail: (first.type === 'listFiles' ? first.path : null) ?? '.' }; }
+  return { ...base, kind: 'run', detail: shown };
+}
+/** 0.7.7: an edit shows its files and the counted added and removed lines. */
+export function editStep(changes: FileUpdateChange[]): StepInfo {
+  let added = 0, removed = 0; const shown: string[] = [];
+  for (const change of changes) {
+    const lines = change.diff.split('\n'); if (lines.at(-1) === '') lines.pop();
+    // A new file comes as its plain content: every line is an added line.
+    const plain = change.kind.type === 'add' && !lines.some(line => line.startsWith('@@'));
+    for (const line of plain ? lines.map(line => `+${line}`) : lines) { if (line.startsWith('+') && !line.startsWith('+++')) added++; else if (line.startsWith('-') && !line.startsWith('---')) removed++; shown.push(line); }
+  }
+  return { kind: 'edit', detail: changes.map(change => change.path).join(', '), output: shown.join('\n'), added, removed };
 }
 
 function toolStatus(status: string, completed: boolean): ChatRow['status'] {

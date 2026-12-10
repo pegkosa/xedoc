@@ -266,14 +266,13 @@ try {
     await send('state',{state:fixtures.failed,preferences:{stepsView:'detailed'}});
     await page.waitForSelector('details.row[data-status=failed]');
     const failed=page.locator('details.row[data-status=failed]');
-    assert.ok((await failed.locator('summary').textContent()).trim().startsWith('Command failed'));
-    assert.ok((await failed.locator('summary').textContent()).length<90);
+    assert.match((await failed.locator('summary').textContent()).trim(),/^Command\b[\s\S]*failed$/);assert.ok(await failed.locator('summary').evaluate(node=>node.getBoundingClientRect().height<34),'the folded failed step is one line');
     assert.equal(await failed.locator('pre').isVisible(),false); await failed.locator('summary').click();
     assert.ok((await failed.locator('pre').textContent()).includes('Permission denied'));
     assert.equal(await failed.locator('pre').evaluate(node=>getComputedStyle(node).color),await page.locator('body').evaluate(node=>getComputedStyle(node).color));
     await screenshot(`failed-detailed-${color}`);
     await page.setViewportSize({width:1200,height:1050});await page.goto(`${base}/account?theme=${color}`);await page.evaluate(()=>document.fonts.ready);
-    assert.equal(await page.locator('.account-card').count(),6);assert.equal(await page.locator('nav,.account-nav,#section-advanced,[data-action=help],[data-action=sounds]').count(),0);assert.equal(await page.title(),'Xedoc Settings');assert.equal(await page.locator('.account-cards').evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length),2);
+    assert.equal(await page.locator('.account-card').count(),7,'six cards and the Voice card');assert.equal(await page.locator('nav,.account-nav,#section-advanced,[data-action=help],[data-action=sounds]').count(),0);assert.equal(await page.title(),'Xedoc Settings');assert.equal(await page.locator('.account-cards').evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length),2);
     assert.equal(await page.locator('input[type=checkbox]:disabled').count(),0);assert.equal(await page.locator('progress,meter').count(),0);assert.equal(await page.locator('#maxSubAgents option').count(),13);assert.equal(await page.locator('#maxSubAgents').inputValue(),'3');await screenshot(`settings-wide-${color}`);
     for(const value of ['6','Codex default']){await page.selectOption('#maxSubAgents',value);assert.ok(await page.evaluate(value=>window.__messages.some(item=>item.type==='setMaxSubAgents'&&String(item.value)===value),value));}
     await page.locator('[data-action=testSound]').first().click();assert.ok(await page.evaluate(()=>window.__messages.some(message=>message.type==='testSound')));

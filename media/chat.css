@@ -295,3 +295,76 @@ body.editing .message-actions { opacity:0;pointer-events:none; }
 .sticky-prompt.expanded .sticky-prompt-text { display:block;-webkit-line-clamp:unset;max-height:40vh;overflow:auto; }
 .sticky-prompt-toggle { margin:4px 0 0 2px;padding:0;border:0;background:transparent;color:var(--chat-focus);font-size:12px;cursor:pointer; }
 .sticky-prompt-toggle:hover { text-decoration:underline; }
+
+/* Code in answers a little bigger than other monospace text. */
+.code-block pre { font-size: 13.5px; }
+/* "Latest" floats above the message box while the reader is far above the end of the chat. */
+footer { position: relative; }
+.jump-latest { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -8px); z-index: 4; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 12px; border: 1px solid var(--chat-border); border-radius: 13px; background: var(--chat-input); color: var(--chat-text); font-size: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
+.jump-latest:hover { background: var(--vscode-toolbar-hoverBackground); }
+.jump-latest .codicon { font-size: 14px; }
+.jump-latest[hidden] { display: none; }
+/* Step lines: a thin line on the left of each answer, with a dot for every step and for the answer text. */
+main > :is(.turn-steps, details.tool, details.reasoning, article.assistant) { position: relative; padding-left: 26px; }
+main > :is(.turn-steps, details.tool, details.reasoning, article.assistant)::before { content: ''; position: absolute; left: 5px; top: 0; bottom: -24px; width: 1px; background: var(--chat-border); }
+main > :not(.turn-steps, details.tool, details.reasoning, article.assistant) + :is(.turn-steps, details.tool, details.reasoning, article.assistant)::before { top: 12px; }
+main > :is(.turn-steps, details.tool, details.reasoning, article.assistant):not(:has(+ :is(.turn-steps, details.tool, details.reasoning, article.assistant)))::before { bottom: auto; height: 12px; }
+main > :not(.turn-steps, details.tool, details.reasoning, article.assistant) + :is(.turn-steps, details.tool, details.reasoning, article.assistant):not(:has(+ :is(.turn-steps, details.tool, details.reasoning, article.assistant)))::before { display: none; }
+main > article.assistant::after { content: ''; position: absolute; left: 1px; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--chat-muted); box-shadow: 0 0 0 3px var(--chat-bg); }
+/* No boxes around steps. */
+main .turn-steps, main details.tool, main details.reasoning { border: 0; border-radius: 0; background: transparent; font-size: 13px; }
+main .turn-steps > summary { padding: 3px 0; font-size: 13px; }
+/* A step line starts at the left line, so its dot is part of the clickable line. */
+main > :is(details.tool, details.reasoning) > summary, main .turn-steps > summary, main .turn-steps .row > summary { position: relative; margin-left: -26px; padding-left: 26px; }
+main .turn-steps > summary .step-dot { position: absolute; left: 1px; top: 8px; width: 9px; height: 9px; box-shadow: 0 0 0 3px var(--chat-bg); }
+main .turn-steps > .body { padding: 2px 0 0; }
+main .turn-steps .row { position: relative; margin-bottom: 2px; }
+main details.tool > summary, main details.reasoning > summary { padding: 3px 0; gap: 6px; color: var(--chat-text); }
+/* The dot of a step sits on the line; its colour tells the result. */
+.step-mark { position: absolute; left: 1px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--vscode-testing-iconPassed, #3fb950); box-shadow: 0 0 0 3px var(--chat-bg); }
+[data-status=failed] > summary .step-mark { background: var(--vscode-testing-iconFailed, #f85149); }
+[data-status=running] > summary .step-mark { background: var(--chat-focus); animation: step-pulse 1.2s ease-in-out infinite; }
+details.reasoning[data-status=ok] > summary .step-mark { background: var(--chat-muted); }
+@keyframes step-pulse { 50% { opacity: .35; } }
+.step-title { display: flex; align-items: baseline; gap: 6px; min-width: 0; color: var(--chat-text); }
+.step-kind { font-weight: 600; flex: none; }
+.step-detail { color: var(--chat-muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step-title:is([data-kind=read], [data-kind=edit], [data-kind=list]) .step-detail { color: var(--chat-focus); font-family: var(--vscode-editor-font-family, monospace); font-size: 12.5px; }
+.step-title[data-kind=thought] .step-kind { font-weight: 400; color: var(--chat-muted); }
+.step-plus { color: var(--vscode-testing-iconPassed, #3fb950); flex: none; }
+.step-minus, .step-failed { color: var(--vscode-testing-iconFailed, #f85149); flex: none; }
+.row > summary .step-chevron { order: 9; opacity: 0; font-size: 12px; color: var(--chat-muted); }
+.row[open] > summary .step-chevron, .row > summary:hover .step-chevron, .row > summary:focus-visible .step-chevron { opacity: 1; }
+/* Brief: an opened step shows its text plainly, indented, without boxes. */
+main .turn-steps .row > .body { margin: 2px 0 6px; padding: 2px 0 2px 12px; border-left: 1px solid var(--chat-border); }
+.turn-steps .step-io .io-key { display: none; }
+.turn-steps .step-io pre, .turn-steps .row > .body > pre { margin: 0; padding: 0; background: transparent; color: var(--chat-muted); }
+.turn-steps .io-row + .io-row { margin-top: 4px; }
+/* Detailed: an opened step shows IN and OUT boxes. */
+main > details.row > .body { padding: 4px 0 6px; }
+main > details.row .step-io { border: 1px solid var(--chat-border); border-radius: 6px; overflow: hidden; }
+main > details.row .io-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); }
+main > details.row .io-row + .io-row { border-top: 1px solid var(--chat-border); }
+main > details.row .io-key { padding: 7px 0 0 12px; font-size: 11px; color: var(--chat-muted); }
+main > details.row .io-row pre { margin: 0; padding: 6px 12px; max-height: 320px; overflow: auto; background: transparent; }
+main > details.row .io-out pre, main > details.row .io-diff pre { background: rgba(127, 127, 127, .08); }
+.io-add { color: var(--vscode-testing-iconPassed, #3fb950); }
+.io-del { color: var(--vscode-testing-iconFailed, #f85149); }
+/* Microphone (with Xedoc Voice): inside the message box, above Send; blue with a timer while it records. */
+.composer { position: relative; }
+.voice-button { position: absolute; right: 6px; bottom: 46px; z-index: 2; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--chat-muted); display: inline-flex; align-items: center; justify-content: center; }
+.voice-button:hover:not(:disabled) { background: var(--vscode-toolbar-hoverBackground); }
+.voice-button .codicon { font-size: 16px; color: inherit; }
+.voice-button[hidden], .voice-time[hidden] { display: none; }
+.composer[data-voice=recording] .voice-button { color: var(--chat-focus); }
+.composer[data-voice=starting] .voice-button { opacity: .6; }
+.voice-time { position: absolute; right: 42px; bottom: 46px; z-index: 2; height: 30px; display: flex; align-items: center; font-size: 12px; color: var(--chat-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.composer.has-voice #input { padding-right: 46px; }
+.composer[data-voice=recording] #input { padding-right: 86px; }
+.composer[data-voice=writing] #input { padding-right: 150px; }
+/* The live waveform fills the message box while it records; the box text waits underneath. */
+.voice-wave { position: absolute; left: 14px; right: 86px; bottom: 46px; z-index: 1; height: 30px; width: calc(100% - 100px); color: var(--chat-text); pointer-events: none; }
+.voice-wave[hidden] { display: none; }
+/* While it records and writes the text, the box is one row (its text waits underneath); afterwards it has its size again. */
+.composer:is([data-voice=recording], [data-voice=writing]) #input { height: 41px !important; overflow: hidden !important; color: transparent; caret-color: transparent; }
+.composer:is([data-voice=recording], [data-voice=writing]) #input::placeholder { color: transparent; }

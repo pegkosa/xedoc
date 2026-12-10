@@ -29,7 +29,7 @@ test('Activity Bar, view and original command ids and every menu reference stay 
   // 0.5.5: plural twins for the side-bar menu only ("Delete Chat" for one chat, "Delete Chats" for several); hidden from the palette.
   const pluralMenuTwins = ['archiveChats','unarchiveChats','deleteChats','moveChatsToGroup'];
   // 0.7.5: Import MCP servers from Claude.
-  const added = ['importMcpClaude'];
+  const added = ['importMcpClaude', 'voiceToggle'];
   assert.deepEqual([...ids].sort(), [...originalIds, ...pluralMenuTwins, ...added].map(id => `xedoc.${id}`).sort());
   for (const twin of pluralMenuTwins) { assert.ok(contributions.menus.commandPalette.some((row: { command: string; when?: string }) => row.command === `xedoc.${twin}` && row.when === 'false'), twin + ' hidden from the palette'); assert.match(contributions.commands.find((row: { command: string }) => row.command === `xedoc.${twin}`).title, /Chats/); }
   for (const single of ['archive','unarchive','delete','moveToGroup']) assert.doesNotMatch(contributions.commands.find((row: { command: string }) => row.command === `xedoc.${single}`).title, /Chats/, 'one chat = singular words');

@@ -47,7 +47,7 @@ export function auditAlignment(){
   if(getComputedStyle(owner).textAlign==='center'&&!allowed)issues.push({kind:'centred text outside hero allow-list',where:name(owner)});
   if(allowed||owner.closest('pre,code'))continue;
   const range=document.createRange();range.setStart(text,text.textContent.search(/\S/));range.setEnd(text,text.textContent.trimEnd().length);
-  const fragments=[...range.getClientRects()].filter(b=>b.width&&b.height);let lines=[];for(const fragment of fragments){const line=lines.find(b=>Math.abs(b.top-fragment.top)<=1);if(line)line.left=Math.min(line.left,fragment.left);else lines.push({top:fragment.top,left:fragment.left});}if(text.previousSibling)lines=lines.slice(1);
+  const fragments=[...range.getClientRects()].filter(b=>b.width&&b.height);let lines=[];for(const fragment of fragments){const line=lines.find(b=>Math.abs(b.top-fragment.top)<=1);if(line)line.left=Math.min(line.left,fragment.left);else lines.push({top:fragment.top,left:fragment.left});}if(text.previousSibling||getComputedStyle(owner).display==='inline'&&owner.previousSibling)lines=lines.slice(1);
   for(let i=1;i<lines.length;i++){counts.textLines++;check('wrapped text left edges',lines[i].left,lines[0].left,name(owner));}
  }
  for(const block of document.querySelectorAll('.page-heading,.sidebar-account>div,.usage-period')){

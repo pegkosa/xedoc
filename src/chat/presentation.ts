@@ -1,4 +1,5 @@
 import type { ChatRow, ChatState } from './state';
+import { pathInFolder } from './changedFiles';
 
 export type StepsView = 'brief' | 'detailed';
 export interface ChatUiPreferences { stepsView?: StepsView; emptyTipIndex?:number; clearAfter?: { id: string; textLength: number } }
@@ -59,6 +60,21 @@ export function presentChat(state: ChatState, preferences: ChatUiPreferences, de
     result.push({ kind: 'steps', id: `steps:${id}`, turnId: id, rows: hidden, summary, failed });
   }
   return result;
+}
+
+/** 0.7.7: what a step line shows - a short bold kind and a detail; files relative to the chat's folder.
+ *  Rows without step information (agents, other items) split their title at " · ". */
+export interface StepLine { kind: string; detail: string; type: string; added?: number; removed?: number; failed: boolean }
+const STEP_KINDS: Record<string, string> = { run: 'Run', read: 'Read', search: 'Search', list: 'List', edit: 'Edit', tool: 'Tool', web: 'Web search', agent: 'Agent' };
+export function stepLine(row: ChatRow, cwd?: string): StepLine {
+  const step = row.step, failed = row.status === 'failed';
+  if (!step || step.kind === 'other') { const [kind = row.title, ...rest] = row.title.split(' · '); const detail = rest.join(' · '); return { kind, detail: detail.length > 200 ? `${detail.slice(0, 199)}…` : detail, type: 'other', failed }; }
+  if (step.kind === 'thought') return { kind: row.status === 'running' ? 'Thinking' : 'Thought', detail: '', type: 'thought', failed };
+  const paths = step.kind === 'read' || step.kind === 'edit' || step.kind === 'list';
+  const full = paths ? step.detail.split(', ').map(path => pathInFolder(path, cwd)).join(', ') : step.detail;
+  // The line shows one row (the rest ends in "…"); a very long command is cut here so the page stays small.
+  const detail = full.length > 200 ? `${full.slice(0, 199)}…` : full;
+  return { kind: STEP_KINDS[step.kind] ?? row.title, detail, type: step.kind, ...(step.kind === 'edit' ? { added: step.added ?? 0, removed: step.removed ?? 0 } : {}), failed };
 }
 
 export function stepTitle(row: ChatRow): string {

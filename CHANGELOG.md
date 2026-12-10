@@ -1,6 +1,18 @@
 # Changelog
 
-## 0.7.6 - 2026-12-10
+## 0.7.7 - 2026-12-10
+
+- Message box: **↑** on the first line shows your earlier messages of this chat, newest first; **↓** on the last line goes back, and after the newest one your unsent text returns.
+- Message box: **Ctrl+Z** and **Ctrl+Y** also undo and redo the changes Xedoc makes in the box, for example the text it removes after sending, a chosen command or an edited message.
+- Calmer steps: a thin line on the left with a dot for each step (green: done, red: failed, blue: running). Each step is one line that says what it did (**Run**, **Read**, **Search**, **List**, **Edit**) and with which command or file; an edit also shows its added and removed lines. Click a step to see what went in and what came out: in **Detailed** as IN and OUT boxes, in **Brief** as plain text.
+- The "You" and "Xedoc" labels above the messages are gone (screen readers still read them).
+- **Latest**: when you scroll up in a long chat, this button takes you back to the end.
+- Code in answers is a little bigger, and the message box hint also mentions **@** for files.
+- **Speak instead of typing**: with the new companion extension **Xedoc Voice** installed, a microphone button appears in the message box, above Send. Click it and speak (it turns blue, shows a timer, and a live waveform of your voice fills the box), click again, and Xedoc puts the text in the box; it replaces the box text, and **Ctrl+Z** brings the old text back. **Esc** cancels; while you dictate, the box is one row and nothing is sent. Xedoc sends the recording to OpenAI's speech-to-text service with your OpenAI key; with a ChatGPT sign-in it asks once for a key.
+- **Ctrl+Alt+M** (Cmd+Alt+M on macOS) starts and stops dictation in a chat; change it in **Keyboard Shortcuts** with the command **Xedoc: Start or Stop Dictation**.
+- **Settings → Voice**: without Xedoc Voice, **Get Xedoc Voice…** opens it in the Extensions view; with it, the card shows the shortcut and **Change shortcut…**.
+
+## 0.7.6 - 2026-12-09
 
 - While you scroll through an answer, the message that started it stays at the top of the chat, shortened to 3 lines; **Show more** and **Show less** open and close it.
 

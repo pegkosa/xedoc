@@ -224,3 +224,9 @@ button { text-align:left; }
 .mcp-add [aria-invalid=true] { border-color:var(--vscode-inputValidation-errorBorder);outline:1px solid var(--vscode-inputValidation-errorBorder); }
 .mcp-add .field-error { margin:0; }
 .mcp-add .field-error:empty { display:none; }
+/* The dictation shortcut: label, key and button in one row, centred by the layout (the same with every font). */
+.voice-shortcut { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.voice-shortcut .description { margin: 0; }
+.voice-shortcut kbd { display: inline-flex; align-items: center; height: 20px; font: 11px var(--vscode-font-family); color: var(--vscode-descriptionForeground); border: 1px solid var(--vscode-panel-border); padding: 0 6px; border-radius: 4px; }
+/* The Voice card is short: a full-width row of its own, so it has no empty space. */
+#section-voice { grid-column: 1 / -1; }

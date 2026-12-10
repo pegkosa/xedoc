@@ -8,7 +8,7 @@ import { designAccount, designDetails } from './designFixtures';
 test('composer v3 has a one-line input, add/commands buttons, context, model and mode and restored steps switch', () => {
   const html = chatContent();
   for (const text of ['rows="1"','id="modelEffortLabel"','id="modeLabel"','id="addContext"','id="commands"','id="contextPercent"','id="attachmentChips"','id="send"']) assert.ok(html.includes(text), text);
-  assert.ok(html.includes('id="stepsView"'));assert.ok(html.indexOf('id="stepsView"')>html.indexOf('id="modelEffort"'));assert.ok(!html.includes('id="moreActions"'));assert.ok(html.includes('(/ for commands)')); assert.ok(!html.includes('Selection')); assert.ok(!html.includes('Enter to send'));
+  assert.ok(html.includes('id="stepsView"'));assert.ok(html.indexOf('id="stepsView"')>html.indexOf('id="modelEffort"'));assert.ok(!html.includes('id="moreActions"'));assert.ok(html.includes('(/ for commands, @ for files)')); assert.ok(!html.includes('Selection')); assert.ok(!html.includes('Enter to send'));
 });
 test('Xedoc Settings without left navigation and eight cards show actual values, safe text, policy switches and no money/limit bars', () => {
   const html = accountContent(designAccount, designDetails);

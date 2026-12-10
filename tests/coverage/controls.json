@@ -324,6 +324,14 @@
       "icon": "$(graph)"
     },
     {
+      "id": "command:xedoc.voiceToggle",
+      "kind": "command",
+      "command": "xedoc.voiceToggle",
+      "title": "Start or Stop Dictation",
+      "category": "Xedoc",
+      "icon": "$(mic)"
+    },
+    {
       "id": "container:xedoc",
       "title": "Xedoc",
       "icon": "media/xedoc-icon-E.svg",
@@ -353,6 +361,14 @@
       "mac": "cmd+f",
       "when": "xedoc.chatFocus && activeWebviewPanelId == xedoc.chat",
       "args": "inChat"
+    },
+    {
+      "id": "keybinding:3:xedoc.voiceToggle",
+      "kind": "keybinding",
+      "command": "xedoc.voiceToggle",
+      "key": "ctrl+alt+m",
+      "mac": "cmd+alt+m",
+      "when": "xedoc.chatFocus && activeWebviewPanelId == xedoc.chat"
     },
     {
       "id": "menu:commandPalette:0:xedoc.mcpReadResource",
@@ -690,6 +706,12 @@
       "kind": "native",
       "surface": "Try again",
       "label": "Try again"
+    },
+    {
+      "id": "native:notice-info:Get Xedoc Voice…:Get Xedoc Voice…",
+      "kind": "native",
+      "surface": "Get Xedoc Voice…",
+      "label": "Get Xedoc Voice…"
     },
     {
       "id": "native:notice-info:Open chat:<item>",
@@ -4522,6 +4544,15 @@
       }
     },
     {
+      "id": "source:src/ui/accountContent.ts:17:92:button:0#data-action=installVoice",
+      "kind": "rendered",
+      "site": "source:src/ui/accountContent.ts:17:92:button:0",
+      "tag": "button",
+      "attributes": {
+        "data-action": "installVoice"
+      }
+    },
+    {
       "id": "source:src/ui/accountContent.ts:17:92:button:0#data-action=login",
       "kind": "rendered",
       "site": "source:src/ui/accountContent.ts:17:92:button:0",
@@ -4591,6 +4622,15 @@
       "tag": "button",
       "attributes": {
         "data-action": "usage"
+      }
+    },
+    {
+      "id": "source:src/ui/accountContent.ts:17:92:button:0#data-action=voiceShortcut",
+      "kind": "rendered",
+      "site": "source:src/ui/accountContent.ts:17:92:button:0",
+      "tag": "button",
+      "attributes": {
+        "data-action": "voiceShortcut"
       }
     },
     {
@@ -4977,6 +5017,20 @@
       "factory": "action"
     },
     {
+      "id": "source:src/ui/accountContent.ts:43:577:factory:0",
+      "kind": "factoryCall",
+      "source": "src/ui/accountContent.ts:43",
+      "tag": "factory",
+      "factory": "action"
+    },
+    {
+      "id": "source:src/ui/accountContent.ts:43:875:factory:0",
+      "kind": "factoryCall",
+      "source": "src/ui/accountContent.ts:43",
+      "tag": "factory",
+      "factory": "action"
+    },
+    {
       "id": "source:src/ui/chatContent.ts:2:10:button:1",
       "kind": "element",
       "source": "src/ui/chatContent.ts:2",
@@ -5022,22 +5076,22 @@
       "tag": "button"
     },
     {
-      "id": "source:src/ui/chatContent.ts:2:10:button:12#id=editCancel",
+      "id": "source:src/ui/chatContent.ts:2:10:button:12#id=jumpLatest",
       "kind": "rendered",
       "site": "source:src/ui/chatContent.ts:2:10:button:12",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:src/ui/chatContent.ts:2:10:button:14",
+      "id": "source:src/ui/chatContent.ts:2:10:button:13",
       "kind": "element",
       "source": "src/ui/chatContent.ts:2",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/chatContent.ts:2:10:button:14#id=addContext",
+      "id": "source:src/ui/chatContent.ts:2:10:button:13#id=editCancel",
       "kind": "rendered",
-      "site": "source:src/ui/chatContent.ts:2:10:button:14",
+      "site": "source:src/ui/chatContent.ts:2:10:button:13",
       "tag": "button",
       "attributes": {}
     },
@@ -5048,7 +5102,7 @@
       "tag": "button"
     },
     {
-      "id": "source:src/ui/chatContent.ts:2:10:button:15#id=commands",
+      "id": "source:src/ui/chatContent.ts:2:10:button:15#id=voice",
       "kind": "rendered",
       "site": "source:src/ui/chatContent.ts:2:10:button:15",
       "tag": "button",
@@ -5061,7 +5115,7 @@
       "tag": "button"
     },
     {
-      "id": "source:src/ui/chatContent.ts:2:10:button:16#id=contextRing",
+      "id": "source:src/ui/chatContent.ts:2:10:button:16#id=addContext",
       "kind": "rendered",
       "site": "source:src/ui/chatContent.ts:2:10:button:16",
       "tag": "button",
@@ -5074,7 +5128,7 @@
       "tag": "button"
     },
     {
-      "id": "source:src/ui/chatContent.ts:2:10:button:17#id=modelEffort",
+      "id": "source:src/ui/chatContent.ts:2:10:button:17#id=commands",
       "kind": "rendered",
       "site": "source:src/ui/chatContent.ts:2:10:button:17",
       "tag": "button",
@@ -5087,7 +5141,7 @@
       "tag": "button"
     },
     {
-      "id": "source:src/ui/chatContent.ts:2:10:button:18#id=stepsView",
+      "id": "source:src/ui/chatContent.ts:2:10:button:18#id=contextRing",
       "kind": "rendered",
       "site": "source:src/ui/chatContent.ts:2:10:button:18",
       "tag": "button",
@@ -5100,7 +5154,7 @@
       "tag": "button"
     },
     {
-      "id": "source:src/ui/chatContent.ts:2:10:button:19#id=mode",
+      "id": "source:src/ui/chatContent.ts:2:10:button:19#id=modelEffort",
       "kind": "rendered",
       "site": "source:src/ui/chatContent.ts:2:10:button:19",
       "tag": "button",
@@ -5126,9 +5180,35 @@
       "tag": "button"
     },
     {
-      "id": "source:src/ui/chatContent.ts:2:10:button:20#id=send",
+      "id": "source:src/ui/chatContent.ts:2:10:button:20#id=stepsView",
       "kind": "rendered",
       "site": "source:src/ui/chatContent.ts:2:10:button:20",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/chatContent.ts:2:10:button:21",
+      "kind": "element",
+      "source": "src/ui/chatContent.ts:2",
+      "tag": "button"
+    },
+    {
+      "id": "source:src/ui/chatContent.ts:2:10:button:21#id=mode",
+      "kind": "rendered",
+      "site": "source:src/ui/chatContent.ts:2:10:button:21",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/chatContent.ts:2:10:button:22",
+      "kind": "element",
+      "source": "src/ui/chatContent.ts:2",
+      "tag": "button"
+    },
+    {
+      "id": "source:src/ui/chatContent.ts:2:10:button:22#id=send",
+      "kind": "rendered",
+      "site": "source:src/ui/chatContent.ts:2:10:button:22",
       "tag": "button",
       "attributes": {}
     },
@@ -5233,9 +5313,9 @@
       "attributes": {}
     },
     {
-      "id": "source:src/ui/chatContent.ts:2:10:textarea:13",
+      "id": "source:src/ui/chatContent.ts:2:10:textarea:14",
       "kind": "rendered",
-      "site": "source:src/ui/chatContent.ts:2:10:textarea:13",
+      "site": "source:src/ui/chatContent.ts:2:10:textarea:14",
       "tag": "textarea",
       "attributes": {}
     },
@@ -7368,9 +7448,61 @@
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:132:1:keyboard:0",
-      "kind": "keyboard",
+      "id": "source:webview/main.ts:114:15:button:0",
+      "kind": "element",
+      "source": "webview/main.ts:114",
+      "tag": "button"
+    },
+    {
+      "id": "source:webview/main.ts:114:15:button:0#label=",
+      "kind": "rendered",
+      "site": "source:webview/main.ts:114:15:button:0",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:webview/main.ts:115:14:button:0",
+      "kind": "element",
+      "source": "webview/main.ts:115",
+      "tag": "button"
+    },
+    {
+      "id": "source:webview/main.ts:115:14:button:0#label=Copy",
+      "kind": "rendered",
+      "site": "source:webview/main.ts:115:14:button:0",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:webview/main.ts:117:26:button:0",
+      "kind": "element",
+      "source": "webview/main.ts:117",
+      "tag": "button"
+    },
+    {
+      "id": "source:webview/main.ts:117:26:button:0#label=Open usage",
+      "kind": "rendered",
+      "site": "source:webview/main.ts:117:26:button:0",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:webview/main.ts:132:18:button:0",
+      "kind": "element",
       "source": "webview/main.ts:132",
+      "tag": "button"
+    },
+    {
+      "id": "source:webview/main.ts:132:18:button:0#label=",
+      "kind": "rendered",
+      "site": "source:webview/main.ts:132:18:button:0",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:webview/main.ts:174:1:keyboard:0",
+      "kind": "keyboard",
+      "source": "webview/main.ts:174",
       "tag": "keyboard",
       "keys": [
         "Enter",
@@ -7381,39 +7513,39 @@
       ]
     },
     {
-      "id": "source:webview/main.ts:132:1:keyboard:0#key=ArrowDown",
+      "id": "source:webview/main.ts:174:1:keyboard:0#key=ArrowDown",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:132",
+      "source": "webview/main.ts:174",
       "key": "ArrowDown"
     },
     {
-      "id": "source:webview/main.ts:132:1:keyboard:0#key=ArrowUp",
+      "id": "source:webview/main.ts:174:1:keyboard:0#key=ArrowUp",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:132",
+      "source": "webview/main.ts:174",
       "key": "ArrowUp"
     },
     {
-      "id": "source:webview/main.ts:132:1:keyboard:0#key=Enter",
+      "id": "source:webview/main.ts:174:1:keyboard:0#key=Enter",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:132",
+      "source": "webview/main.ts:174",
       "key": "Enter"
     },
     {
-      "id": "source:webview/main.ts:132:1:keyboard:0#key=Escape",
+      "id": "source:webview/main.ts:174:1:keyboard:0#key=Escape",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:132",
+      "source": "webview/main.ts:174",
       "key": "Escape"
     },
     {
-      "id": "source:webview/main.ts:132:1:keyboard:0#key=Tab",
+      "id": "source:webview/main.ts:174:1:keyboard:0#key=Tab",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:132",
+      "source": "webview/main.ts:174",
       "key": "Tab"
     },
     {
-      "id": "source:webview/main.ts:142:1:keyboard:0",
+      "id": "source:webview/main.ts:189:1:keyboard:0",
       "kind": "keyboard",
-      "source": "webview/main.ts:142",
+      "source": "webview/main.ts:189",
       "tag": "keyboard",
       "keys": [
         "Escape",
@@ -7421,278 +7553,278 @@
       ]
     },
     {
-      "id": "source:webview/main.ts:142:1:keyboard:0#key=Escape",
+      "id": "source:webview/main.ts:189:1:keyboard:0#key=Escape",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:142",
+      "source": "webview/main.ts:189",
       "key": "Escape"
     },
     {
-      "id": "source:webview/main.ts:142:1:keyboard:0#key=l",
+      "id": "source:webview/main.ts:189:1:keyboard:0#key=l",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:142",
+      "source": "webview/main.ts:189",
       "key": "l"
     },
     {
-      "id": "source:webview/main.ts:205:17:summary:0",
+      "id": "source:webview/main.ts:287:17:summary:0",
       "kind": "rendered",
-      "site": "source:webview/main.ts:205:17:summary:0",
+      "site": "source:webview/main.ts:287:17:summary:0",
       "tag": "summary",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:279:26:button:0",
+      "id": "source:webview/main.ts:380:26:button:0",
       "kind": "element",
-      "source": "webview/main.ts:279",
+      "source": "webview/main.ts:380",
       "tag": "button"
     },
     {
-      "id": "source:webview/main.ts:279:26:button:0#label=Open diff",
+      "id": "source:webview/main.ts:380:26:button:0#label=Open diff",
       "kind": "rendered",
-      "site": "source:webview/main.ts:279:26:button:0",
+      "site": "source:webview/main.ts:380:26:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:295:21:summary:0",
+      "id": "source:webview/main.ts:396:21:summary:0",
       "kind": "rendered",
-      "site": "source:webview/main.ts:295:21:summary:0",
+      "site": "source:webview/main.ts:396:21:summary:0",
       "tag": "summary",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:368:21:summary:0",
+      "id": "source:webview/main.ts:469:21:summary:0",
       "kind": "rendered",
-      "site": "source:webview/main.ts:368:21:summary:0",
+      "site": "source:webview/main.ts:469:21:summary:0",
       "tag": "summary",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:372:22:button:0",
+      "id": "source:webview/main.ts:473:22:button:0",
       "kind": "element",
-      "source": "webview/main.ts:372",
+      "source": "webview/main.ts:473",
       "tag": "button"
     },
     {
-      "id": "source:webview/main.ts:372:22:button:0#label=Allow for this chat",
+      "id": "source:webview/main.ts:473:22:button:0#label=Allow for this chat",
       "kind": "rendered",
-      "site": "source:webview/main.ts:372:22:button:0",
+      "site": "source:webview/main.ts:473:22:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:372:22:button:0#label=Allow once",
+      "id": "source:webview/main.ts:473:22:button:0#label=Allow once",
       "kind": "rendered",
-      "site": "source:webview/main.ts:372:22:button:0",
+      "site": "source:webview/main.ts:473:22:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:372:22:button:0#label=Deny",
+      "id": "source:webview/main.ts:473:22:button:0#label=Deny",
       "kind": "rendered",
-      "site": "source:webview/main.ts:372:22:button:0",
+      "site": "source:webview/main.ts:473:22:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:392:22:select:0",
+      "id": "source:webview/main.ts:493:22:select:0",
       "kind": "element",
-      "source": "webview/main.ts:392",
+      "source": "webview/main.ts:493",
       "tag": "select"
     },
     {
-      "id": "source:webview/main.ts:392:22:select:0#name=choice",
+      "id": "source:webview/main.ts:493:22:select:0#name=choice",
       "kind": "rendered",
-      "site": "source:webview/main.ts:392:22:select:0",
+      "site": "source:webview/main.ts:493:22:select:0",
       "tag": "select",
       "attributes": {
         "name": "choice"
       }
     },
     {
-      "id": "source:webview/main.ts:392:22:select:0#name=tags",
+      "id": "source:webview/main.ts:493:22:select:0#name=tags",
       "kind": "rendered",
-      "site": "source:webview/main.ts:392:22:select:0",
+      "site": "source:webview/main.ts:493:22:select:0",
       "tag": "select",
       "attributes": {
         "name": "tags"
       }
     },
     {
-      "id": "source:webview/main.ts:393:64:option:0",
+      "id": "source:webview/main.ts:494:64:option:0",
       "kind": "element",
-      "source": "webview/main.ts:393",
+      "source": "webview/main.ts:494",
       "tag": "option"
     },
     {
-      "id": "source:webview/main.ts:393:64:option:0#select=&value=",
+      "id": "source:webview/main.ts:494:64:option:0#select=&value=",
       "kind": "rendered",
-      "site": "source:webview/main.ts:393:64:option:0",
+      "site": "source:webview/main.ts:494:64:option:0",
       "tag": "option",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:394:64:option:0",
+      "id": "source:webview/main.ts:495:64:option:0",
       "kind": "element",
-      "source": "webview/main.ts:394",
+      "source": "webview/main.ts:495",
       "tag": "option"
     },
     {
-      "id": "source:webview/main.ts:394:64:option:0#select=&value=blue",
+      "id": "source:webview/main.ts:495:64:option:0#select=&value=blue",
       "kind": "rendered",
-      "site": "source:webview/main.ts:394:64:option:0",
+      "site": "source:webview/main.ts:495:64:option:0",
       "tag": "option",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:394:64:option:0#select=&value=green",
+      "id": "source:webview/main.ts:495:64:option:0#select=&value=green",
       "kind": "rendered",
-      "site": "source:webview/main.ts:394:64:option:0",
+      "site": "source:webview/main.ts:495:64:option:0",
       "tag": "option",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:394:64:option:0#select=&value=one",
+      "id": "source:webview/main.ts:495:64:option:0#select=&value=one",
       "kind": "rendered",
-      "site": "source:webview/main.ts:394:64:option:0",
+      "site": "source:webview/main.ts:495:64:option:0",
       "tag": "option",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:394:64:option:0#select=&value=red",
+      "id": "source:webview/main.ts:495:64:option:0#select=&value=red",
       "kind": "rendered",
-      "site": "source:webview/main.ts:394:64:option:0",
+      "site": "source:webview/main.ts:495:64:option:0",
       "tag": "option",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:394:64:option:0#select=&value=two",
+      "id": "source:webview/main.ts:495:64:option:0#select=&value=two",
       "kind": "rendered",
-      "site": "source:webview/main.ts:394:64:option:0",
+      "site": "source:webview/main.ts:495:64:option:0",
       "tag": "option",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:397:21:input:0",
+      "id": "source:webview/main.ts:498:21:input:0",
       "kind": "element",
-      "source": "webview/main.ts:397",
+      "source": "webview/main.ts:498",
       "tag": "input"
     },
     {
-      "id": "source:webview/main.ts:397:21:input:0#name=allow",
+      "id": "source:webview/main.ts:498:21:input:0#name=allow",
       "kind": "rendered",
-      "site": "source:webview/main.ts:397:21:input:0",
+      "site": "source:webview/main.ts:498:21:input:0",
       "tag": "input",
       "attributes": {
         "name": "allow"
       }
     },
     {
-      "id": "source:webview/main.ts:397:21:input:0#name=count",
+      "id": "source:webview/main.ts:498:21:input:0#name=count",
       "kind": "rendered",
-      "site": "source:webview/main.ts:397:21:input:0",
+      "site": "source:webview/main.ts:498:21:input:0",
       "tag": "input",
       "attributes": {
         "name": "count"
       }
     },
     {
-      "id": "source:webview/main.ts:397:21:input:0#name=email",
+      "id": "source:webview/main.ts:498:21:input:0#name=email",
       "kind": "rendered",
-      "site": "source:webview/main.ts:397:21:input:0",
+      "site": "source:webview/main.ts:498:21:input:0",
       "tag": "input",
       "attributes": {
         "name": "email"
       }
     },
     {
-      "id": "source:webview/main.ts:397:21:input:0#name=name",
+      "id": "source:webview/main.ts:498:21:input:0#name=name",
       "kind": "rendered",
-      "site": "source:webview/main.ts:397:21:input:0",
+      "site": "source:webview/main.ts:498:21:input:0",
       "tag": "input",
       "attributes": {
         "name": "name"
       }
     },
     {
-      "id": "source:webview/main.ts:397:21:input:0#name=nested",
+      "id": "source:webview/main.ts:498:21:input:0#name=nested",
       "kind": "rendered",
-      "site": "source:webview/main.ts:397:21:input:0",
+      "site": "source:webview/main.ts:498:21:input:0",
       "tag": "input",
       "attributes": {
         "name": "nested"
       }
     },
     {
-      "id": "source:webview/main.ts:397:21:input:0#name=password",
+      "id": "source:webview/main.ts:498:21:input:0#name=password",
       "kind": "rendered",
-      "site": "source:webview/main.ts:397:21:input:0",
+      "site": "source:webview/main.ts:498:21:input:0",
       "tag": "input",
       "attributes": {
         "name": "password"
       }
     },
     {
-      "id": "source:webview/main.ts:397:21:input:0#name=ratio",
+      "id": "source:webview/main.ts:498:21:input:0#name=ratio",
       "kind": "rendered",
-      "site": "source:webview/main.ts:397:21:input:0",
+      "site": "source:webview/main.ts:498:21:input:0",
       "tag": "input",
       "attributes": {
         "name": "ratio"
       }
     },
     {
-      "id": "source:webview/main.ts:397:21:input:0#name=url",
+      "id": "source:webview/main.ts:498:21:input:0#name=url",
       "kind": "rendered",
-      "site": "source:webview/main.ts:397:21:input:0",
+      "site": "source:webview/main.ts:498:21:input:0",
       "tag": "input",
       "attributes": {
         "name": "url"
       }
     },
     {
-      "id": "source:webview/main.ts:409:32:button:0",
+      "id": "source:webview/main.ts:510:32:button:0",
       "kind": "element",
-      "source": "webview/main.ts:409",
+      "source": "webview/main.ts:510",
       "tag": "button"
     },
     {
-      "id": "source:webview/main.ts:409:32:button:0#label=Open requested page",
+      "id": "source:webview/main.ts:510:32:button:0#label=Open requested page",
       "kind": "rendered",
-      "site": "source:webview/main.ts:409:32:button:0",
+      "site": "source:webview/main.ts:510:32:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:412:20:button:0",
+      "id": "source:webview/main.ts:513:20:button:0",
       "kind": "element",
-      "source": "webview/main.ts:412",
+      "source": "webview/main.ts:513",
       "tag": "button"
     },
     {
-      "id": "source:webview/main.ts:412:20:button:0#label=Accept",
+      "id": "source:webview/main.ts:513:20:button:0#label=Accept",
       "kind": "rendered",
-      "site": "source:webview/main.ts:412:20:button:0",
+      "site": "source:webview/main.ts:513:20:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:412:20:button:0#label=Cancel",
+      "id": "source:webview/main.ts:513:20:button:0#label=Cancel",
       "kind": "rendered",
-      "site": "source:webview/main.ts:412:20:button:0",
+      "site": "source:webview/main.ts:513:20:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:412:20:button:0#label=Decline",
+      "id": "source:webview/main.ts:513:20:button:0#label=Decline",
       "kind": "rendered",
-      "site": "source:webview/main.ts:412:20:button:0",
+      "site": "source:webview/main.ts:513:20:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:437:1:keyboard:0",
+      "id": "source:webview/main.ts:538:1:keyboard:0",
       "kind": "keyboard",
-      "source": "webview/main.ts:437",
+      "source": "webview/main.ts:538",
       "tag": "keyboard",
       "keys": [
         "Enter",
@@ -7700,68 +7832,16 @@
       ]
     },
     {
-      "id": "source:webview/main.ts:437:1:keyboard:0#key= ",
+      "id": "source:webview/main.ts:538:1:keyboard:0#key= ",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:437",
+      "source": "webview/main.ts:538",
       "key": " "
     },
     {
-      "id": "source:webview/main.ts:437:1:keyboard:0#key=Enter",
+      "id": "source:webview/main.ts:538:1:keyboard:0#key=Enter",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:437",
+      "source": "webview/main.ts:538",
       "key": "Enter"
-    },
-    {
-      "id": "source:webview/main.ts:73:15:button:0",
-      "kind": "element",
-      "source": "webview/main.ts:73",
-      "tag": "button"
-    },
-    {
-      "id": "source:webview/main.ts:73:15:button:0#label=",
-      "kind": "rendered",
-      "site": "source:webview/main.ts:73:15:button:0",
-      "tag": "button",
-      "attributes": {}
-    },
-    {
-      "id": "source:webview/main.ts:74:14:button:0",
-      "kind": "element",
-      "source": "webview/main.ts:74",
-      "tag": "button"
-    },
-    {
-      "id": "source:webview/main.ts:74:14:button:0#label=Copy",
-      "kind": "rendered",
-      "site": "source:webview/main.ts:74:14:button:0",
-      "tag": "button",
-      "attributes": {}
-    },
-    {
-      "id": "source:webview/main.ts:76:26:button:0",
-      "kind": "element",
-      "source": "webview/main.ts:76",
-      "tag": "button"
-    },
-    {
-      "id": "source:webview/main.ts:76:26:button:0#label=Open usage",
-      "kind": "rendered",
-      "site": "source:webview/main.ts:76:26:button:0",
-      "tag": "button",
-      "attributes": {}
-    },
-    {
-      "id": "source:webview/main.ts:91:18:button:0",
-      "kind": "element",
-      "source": "webview/main.ts:91",
-      "tag": "button"
-    },
-    {
-      "id": "source:webview/main.ts:91:18:button:0#label=",
-      "kind": "rendered",
-      "site": "source:webview/main.ts:91:18:button:0",
-      "tag": "button",
-      "attributes": {}
     },
     {
       "id": "source:webview/markdown.ts:19:12:a:0",
