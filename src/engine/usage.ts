@@ -2,9 +2,6 @@ import type { ThreadTokenUsageUpdatedNotification } from '../protocol/v2/ThreadT
 import type { TokenUsageBreakdown } from '../protocol/v2/TokenUsageBreakdown';
 
 export const USAGE_STORAGE_KEY = 'xedoc.usage.v1';
-/** Prices per million tokens, in one currency chosen by the administrator/user. */
-export interface ModelCostRate { input: number; output: number; cachedInput?: number; cacheWriteInput?: number }
-export type CostRates = Record<string, ModelCostRate>;
 export interface UsageWarningLimit { period: 'day' | 'week'; tokens: number }
 export type UsageZone = 'utc' | 'local';
 export interface UsageSample { at: string; model: string | null; tokens: TokenUsageBreakdown }
@@ -18,12 +15,10 @@ export interface UsageStorage {
   get<T>(key: string): T | undefined;
   update(key: string, value: unknown): PromiseLike<void>;
 }
-export interface UsageTotals extends TokenUsageBreakdown {
-  /** null if any consumed tokens have no complete price. Zero for an empty period. */
-  estimatedCost: number | null; pricedTokens: number; unpricedTokens: number;
-}
+/** 0.8.0: token totals only; Xedoc shows no money amounts. */
+export type UsageTotals = TokenUsageBreakdown;
 export interface UsageSummary { today: UsageTotals; week: UsageTotals; month: UsageTotals; all: UsageTotals }
-export interface UsageQuery { now?: Date; zone?: UsageZone; threadId?: string; rates?: CostRates }
+export interface UsageQuery { now?: Date; zone?: UsageZone; threadId?: string }
 export interface UsageWarning { period: 'day' | 'week'; tokens: number; limit: number }
 
 const FIELDS: (keyof TokenUsageBreakdown)[] = ['totalTokens', 'inputTokens', 'cachedInputTokens', 'cacheWriteInputTokens', 'outputTokens', 'reasoningOutputTokens'];
@@ -156,28 +151,8 @@ function boundary(now: Date, zone: UsageZone): { today: number; week: number; mo
   }
   return { today: +today, week: +week, month: +month };
 }
-function emptyTotals(): UsageTotals { return { ...emptyTokenUsage(), estimatedCost: 0, pricedTokens: 0, unpricedTokens: 0 }; }
-function price(sample: UsageSample, rates: CostRates): number | null {
-  const rate = sample.model ? Object.prototype.hasOwnProperty.call(rates, sample.model) ? rates[sample.model] : undefined : undefined;
-  if (!rate) return null;
-  const tokens = sample.tokens;
-  const regular = tokens.inputTokens - tokens.cachedInputTokens - tokens.cacheWriteInputTokens;
-  if (regular < 0 || tokens.reasoningOutputTokens > tokens.outputTokens || tokens.inputTokens + tokens.outputTokens !== tokens.totalTokens) return null;
-  const groups: [number, number | undefined][] = [[regular, rate.input], [tokens.cachedInputTokens, rate.cachedInput], [tokens.cacheWriteInputTokens, rate.cacheWriteInput], [tokens.outputTokens, rate.output]];
-  let cost = 0;
-  for (const [count, amount] of groups) {
-    if (!count) continue;
-    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) return null;
-    cost += count * amount / 1_000_000;
-  }
-  return Number.isFinite(cost) ? cost : null;
-}
-function add(totals: UsageTotals, sample: UsageSample, rates: CostRates): void {
-  for (const key of FIELDS) totals[key] += sample.tokens[key];
-  const cost = price(sample, rates);
-  if (cost === null) { totals.unpricedTokens += sample.tokens.totalTokens; totals.estimatedCost = null; }
-  else { totals.pricedTokens += sample.tokens.totalTokens; if (totals.estimatedCost !== null) totals.estimatedCost += cost; }
-}
+function emptyTotals(): UsageTotals { return emptyTokenUsage(); }
+function add(totals: UsageTotals, sample: UsageSample): void { for (const key of FIELDS) totals[key] += sample.tokens[key]; }
 export function summarizeUsage(state: UsageState, query: UsageQuery = {}): UsageSummary {
   const now = query.now ?? new Date(); const starts = boundary(now, query.zone ?? 'utc');
   const summary: UsageSummary = { today: emptyTotals(), week: emptyTotals(), month: emptyTotals(), all: emptyTotals() };
@@ -186,9 +161,10 @@ export function summarizeUsage(state: UsageState, query: UsageQuery = {}): Usage
     for (const sample of turn.samples) {
       const at = Date.parse(sample.at);
       if (at > +now) continue;
-      add(summary.all, sample, query.rates ?? {});
-      for (const period of ['today', 'week', 'month'] as const) if (at >= starts[period]) add(summary[period], sample, query.rates ?? {});
+      add(summary.all, sample);
+      for (const period of ['today', 'week', 'month'] as const) if (at >= starts[period]) add(summary[period], sample);
     }
   }
   return summary;
 }
+

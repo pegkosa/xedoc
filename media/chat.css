@@ -79,6 +79,9 @@ textarea:focus-visible { outline: none; }
 #modelEffortLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #effortName { color: var(--chat-muted); }
 .toolbar-spacer { flex: 1; min-width: 2px; }
+/* 0.8.0: the tasks and agents pills sit right after Brief. */
+.toolbar-pills { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-left: 4px; }
+.toolbar-pills:not(:has(> :not([hidden]))) { display: none; }
 #mode { color: var(--chat-text); min-width: 0; flex-shrink: 1; }
 #modeLabel { overflow: hidden; text-overflow: ellipsis; }
 #mode[data-mode=full-access] { color: var(--chat-warning); }
@@ -114,6 +117,20 @@ textarea:focus-visible { outline: none; }
 .approval-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .elicitation-fields { display: grid; gap: 10px; }
 .elicitation-fields label { display: grid; gap: 4px; }
+/* 0.8.0: Codex's own questions: each choice is a full row to click; the card may use more of the height. */
+#approvals:has(.questions) { max-height: 65vh; }
+.questions h2 { margin: 0 0 8px; font-size: 13px; }
+.question-list { display: grid; gap: 12px; }
+.question { margin: 0; padding: 0; border: 0; min-width: 0; }
+.question legend { padding: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--vscode-descriptionForeground); }
+.question-text { margin: 2px 0 8px; }
+.question .choice { display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px; margin-top: 4px; border: 1px solid var(--vscode-widget-border, transparent); border-radius: 8px; cursor: pointer; }
+.question .choice:hover { background: var(--vscode-list-hoverBackground); }
+.question .choice:has(input:checked) { border-color: var(--chat-focus); background: var(--vscode-list-inactiveSelectionBackground); }
+.question .choice input[type=radio] { margin: 2px 0 0; flex: none; accent-color: var(--chat-focus); }
+.question .choice-body { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.question .choice-help { color: var(--vscode-descriptionForeground); font-size: 12px; }
+.question .choice-other { margin-top: 4px; width: 100%; box-sizing: border-box; }
 input, select { border-radius: 6px; padding: 6px 8px; background: var(--chat-input); border: 1px solid var(--chat-border); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .muted { color: var(--chat-muted); font-size: 13px; }
@@ -320,6 +337,8 @@ main .turn-steps > summary .step-dot { position: absolute; left: 1px; top: 8px; 
 main .turn-steps > .body { padding: 2px 0 0; }
 main .turn-steps .row { position: relative; margin-bottom: 2px; }
 main details.tool > summary, main details.reasoning > summary { padding: 3px 0; gap: 6px; color: var(--chat-text); }
+/* 0.8.0: the rule above reset the dot space of top-level steps (Detailed view), so dots overlapped the labels. */
+main > :is(details.tool, details.reasoning) > summary { padding-left: 26px; }
 /* The dot of a step sits on the line; its colour tells the result. */
 .step-mark { position: absolute; left: 1px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--vscode-testing-iconPassed, #3fb950); box-shadow: 0 0 0 3px var(--chat-bg); }
 [data-status=failed] > summary .step-mark { background: var(--vscode-testing-iconFailed, #f85149); }
@@ -332,6 +351,11 @@ details.reasoning[data-status=ok] > summary .step-mark { background: var(--chat-
 .step-title:is([data-kind=read], [data-kind=edit], [data-kind=list]) .step-detail { color: var(--chat-focus); font-family: var(--vscode-editor-font-family, monospace); font-size: 12.5px; }
 .step-title[data-kind=thought] .step-kind { font-weight: 400; color: var(--chat-muted); }
 .step-plus { color: var(--vscode-testing-iconPassed, #3fb950); flex: none; }
+/* 0.8.0: Detailed shows each step's result and time on its line; Brief keeps the short line. */
+.step-result { color: var(--chat-muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; max-width: 40%; }
+.step-result::before { content: '→ '; }
+.step-time { color: var(--chat-muted); flex: none; font-variant-numeric: tabular-nums; margin-left: auto; padding-right: 4px; }
+.turn-steps :is(.step-result, .step-time) { display: none; }
 .step-minus, .step-failed { color: var(--vscode-testing-iconFailed, #f85149); flex: none; }
 .row > summary .step-chevron { order: 9; opacity: 0; font-size: 12px; color: var(--chat-muted); }
 .row[open] > summary .step-chevron, .row > summary:hover .step-chevron, .row > summary:focus-visible .step-chevron { opacity: 1; }
@@ -368,3 +392,42 @@ main > details.row .io-out pre, main > details.row .io-diff pre { background: rg
 /* While it records and writes the text, the box is one row (its text waits underneath); afterwards it has its size again. */
 .composer:is([data-voice=recording], [data-voice=writing]) #input { height: 41px !important; overflow: hidden !important; color: transparent; caret-color: transparent; }
 .composer:is([data-voice=recording], [data-voice=writing]) #input::placeholder { color: transparent; }
+.questions .approval-actions button.secondary { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
+/* A plain tick box here, not the on/off switch that Settings uses for checkboxes. */
+input[type=checkbox].task-box { appearance: auto; display: inline-block; width: 14px; height: 14px; min-height: 14px; flex: none; margin: 0 6px 0 0; padding: 0; border: revert; border-radius: revert; background: revert; vertical-align: -2px; cursor: pointer; accent-color: var(--chat-focus); }
+input[type=checkbox].task-box::after { content: none; display: none; }
+li:has(> .task-box), li:has(> p > .task-box) { list-style: none; }
+.task-reply { margin: 6px 0 2px; }
+.task-reply button { font-size: 12px; padding: 3px 10px; }
+/* 0.8.0: the tasks badge is a button; the Tasks list shows each running task with its time. */
+/* 0.8.0: a pill with a green dot and "N tasks" while something runs. */
+button.agents-badge { cursor: pointer; font: inherit; gap: 6px; border: 0; border-radius: 13px; background: color-mix(in srgb, var(--chat-text) 10%, transparent); color: var(--chat-text); }
+button.agents-badge:hover { background: var(--vscode-toolbar-hoverBackground); }
+.agents-badge .task-dot { margin-top: 0; width: 7px; height: 7px; }
+.agents-badge.idle .task-dot, .task-dot.done { background: var(--chat-muted); }
+.task-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--vscode-testing-iconPassed, #3fb950); }
+.flash { outline: 2px solid var(--chat-focus); outline-offset: 2px; border-radius: 6px; transition: outline-color .6s; }
+/* 0.8.0: Auto mode icon: a circled A as a vector mask, sharp at any zoom and in the text colour. */
+.codicon.codicon-xedoc-auto { display: inline-block; width: 1em; height: 1em; vertical-align: -0.15em; background-color: currentColor; -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'><circle cx='8' cy='8' r='6.6'/><path d='M5.5 11.1 8 4.8l2.5 6.3M6.45 8.9h3.1'/></svg>") center / contain no-repeat; mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'><circle cx='8' cy='8' r='6.6'/><path d='M5.5 11.1 8 4.8l2.5 6.3M6.45 8.9h3.1'/></svg>") center / contain no-repeat; }
+.codicon.codicon-xedoc-auto::before { content: none; }
+/* 0.8.0: the / (commands) button as a vector: a centred slash in a rounded square, sharp at any zoom. */
+.slash-key { display: inline-block !important; vertical-align: middle; width: 16px !important; height: 16px !important; border: 0 !important; font-size: 0 !important; color: inherit; background-color: currentColor; -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round'><rect x='1.9' y='1.9' width='12.2' height='12.2' rx='2.6' stroke-width='1.25'/><path d='M9.55 4.7 6.45 11.3' stroke-width='1.35'/></svg>") center / contain no-repeat; mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round'><rect x='1.9' y='1.9' width='12.2' height='12.2' rx='2.6' stroke-width='1.25'/><path d='M9.55 4.7 6.45 11.3' stroke-width='1.35'/></svg>") center / contain no-repeat; }
+/* 0.8.0: Tasks and Agents menus use the standard menu row; the dot sits in the 14 px icon column. */
+.chat-popup .task-line { display: flex; align-items: center; gap: 2px; }
+.chat-popup .task-line > .task-item { flex: 1; width: auto; min-width: 0; }
+.chat-popup .task-icon { width: 14px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.chat-popup .task-line > .task-stop { flex: none; width: 26px; height: 26px; padding: 0; justify-content: center; }
+.chat-popup .task-line > .task-stop:hover { color: var(--vscode-errorForeground); }
+.chat-popup .popup-note { margin: 4px 0 2px; padding: 0 8px; }
+.chat-popup[data-popup=tasks], .chat-popup[data-popup=agents] { overflow-x: hidden; }
+.chat-popup .popup-title { color: var(--chat-text); font-size: 12.5px; padding-bottom: 0; }
+.chat-popup .popup-about { margin: 1px 0 6px; }
+.chat-popup .task-time { flex: none; margin-left: 6px; color: var(--chat-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.chat-popup .popup-title { margin-bottom: 2px; }
+.chat-popup .task-meta code { font-family: var(--vscode-editor-font-family, monospace); font-size: 11px; background: none; padding: 0; }
+/* 0.8.0: the time of your message, on hover, outside its box on the right, in the middle of its height. Your
+   message boxes leave a 56 px strip for it, so it always fits, also in a narrow chat. */
+.row.user { padding-right: 56px; }
+.row.user > .body { position: relative; }
+.msg-time { position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); font-size: 11.5px; line-height: 1; color: var(--chat-muted); font-variant-numeric: tabular-nums; white-space: nowrap; user-select: none; opacity: 0; pointer-events: none; transition: opacity .12s; }
+.row.user:hover .msg-time, .row.user:focus-within .msg-time { opacity: 1; pointer-events: auto; }

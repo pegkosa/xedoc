@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { AppServerClient } from '../src/backend/rpc';
 import { McpService } from '../src/backend/mcp';
 import { ChatService } from '../src/chat/service';
-import { elicitationCard, validateElicitation } from '../src/chat/elicitation';
+import { elicitationCard, questionAnswers, questionCard, validateElicitation } from '../src/chat/elicitation';
 
 const fake = (mode = 'workflow'): AppServerClient => new AppServerClient({ executable: process.execPath, args: [resolve('tests/fake-server.mjs'), mode], timeoutMs: 3000 });
 test('MCP panel discovery/reload/resources/OAuth never depend on an open, closed or unloaded chat', async () => {
@@ -88,4 +88,29 @@ test('additional permission approvals grant only requested permissions and denia
       assert.equal(state.approvals.length, 0);
     } finally { service.dispose(); }
   }
+});
+
+test('0.8.0: Codex questions show as a card; the answer goes back as the chosen label or the own text', async () => {
+  const client = fake(); const service = new ChatService(client, () => ({ model: '', effort: '', sandbox: 'read-only', approvalPolicy: 'on-request', reviewer: 'user' }));
+  try {
+    const state = await service.newChat('/workspace'); await service.send(state.id, 'questions');
+    const card = state.elicitations?.[0]; assert.ok(card?.questions);
+    assert.deepEqual(card.questions.map(question => [question.id, question.options.length, question.other]), [['db', 2, true], ['name', 0, true]]);
+    assert.throws(() => service.answerElicitation(state.id, card.id, 'accept', { db: 'SQLite (Recommended)' }), /Choose an answer/);
+    const reply = once(client, 'notification');
+    service.answerElicitation(state.id, card.id, 'accept', { db: 'SQLite (Recommended)', name: 'books' });
+    const response = (await reply)[0].params;
+    assert.equal(response.id, card.id);
+    assert.deepEqual(response.result, { answers: { db: { answers: ['SQLite (Recommended)'] }, name: { answers: ['books'] } } });
+    assert.equal(state.elicitations?.length, 0);
+  } finally { service.dispose(); }
+});
+
+test('0.8.0: Codex question answers are checked; Skip sends no answers', () => {
+  const card = questionCard(7, { threadId: 't', turnId: 'u', itemId: 'i', isBlocking: true, autoResolutionMs: null, questions: [
+    { id: 'pick', header: 'Pick', question: 'One?', isOther: false, isSecret: false, options: [{ label: 'A', description: '' }, { label: 'B', description: '' }] }] });
+  assert.deepEqual(questionAnswers(card, { pick: 'B' }), { answers: { pick: { answers: ['B'] } } });
+  assert.throws(() => questionAnswers(card, { pick: 'C' }), /offered answers/);
+  assert.throws(() => questionAnswers(card, { pick: '  ' }), /Choose an answer/);
+  assert.deepEqual(questionAnswers(card, null, true), { answers: {} });
 });

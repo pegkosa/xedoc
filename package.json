@@ -1,8 +1,8 @@
 {
   "name": "xedoc",
   "displayName": "Xedoc",
-  "description": "Chat with the Codex CLI in VS Code: chats in editor tabs, a chat list, live answers, approvals and MCP servers. An independent project, not made by OpenAI.",
-  "version": "0.7.7",
+  "description": "Codex in VS Code with the polished experience of today's leading AI coding assistants: chats in tabs, live steps, tasks and agents, questions and approvals, MCP, plus Quick chat for everyday questions. Independent; not made by OpenAI.",
+  "version": "0.8.0",
   "publisher": "pegkosa",
   "preview": true,
   "pricing": "Free",
@@ -135,6 +135,12 @@
         "command": "xedoc.newChat",
         "title": "New Chat",
         "icon": "$(add)",
+        "category": "Xedoc"
+      },
+      {
+        "command": "xedoc.newQuickChat",
+        "title": "New Quick Chat (no folder)",
+        "icon": "$(comment-discussion)",
         "category": "Xedoc"
       },
       {
@@ -784,37 +790,6 @@
           "default": false,
           "scope": "machine",
           "description": "Keep Codex feedback uploads disabled in Xedoc. Administrator preference on this machine. Workspace settings are ignored. For restrictions users cannot change, deploy the administrator-owned policy file through the extension host integration."
-        },
-        "xedoc.costRates": {
-          "type": "object",
-          "default": {},
-          "additionalProperties": {
-            "type": "object",
-            "required": [
-              "input",
-              "output"
-            ],
-            "additionalProperties": false,
-            "properties": {
-              "input": {
-                "type": "number",
-                "minimum": 0
-              },
-              "output": {
-                "type": "number",
-                "minimum": 0
-              },
-              "cachedInput": {
-                "type": "number",
-                "minimum": 0
-              },
-              "cacheWriteInput": {
-                "type": "number",
-                "minimum": 0
-              }
-            }
-          },
-          "description": "Optional estimated prices per million tokens, keyed by exact model id. Each rate has input/output and optional cachedInput/cacheWriteInput rates in the same currency. Empty disables estimates; these are local estimates, not bills."
         },
         "xedoc.usage.warningLimit": {
           "type": [

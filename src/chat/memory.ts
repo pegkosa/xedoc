@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { existsSync } from 'node:fs';
 
 /**
  * Memory: Codex reads AGENTS.md files at the start of every chat (checked with codex 0.173.0): the global one in the
@@ -63,4 +64,10 @@ export function xedocInstructions(home: string): string {
 /** hooks.json (Codex hooks file): created empty when the user opens it from /hooks. */
 export async function ensureHooksFile(file: string): Promise<void> {
   await readFile(file).catch(async (error: NodeJS.ErrnoException) => { if (error.code !== 'ENOENT') throw error; await mkdir(dirname(file), { recursive: true }); await writeFile(file, '{\n  "hooks": {}\n}\n'); });
+}
+
+/** 0.8.0: the notes of automatic memory. Codex memory v2 keeps them in memories_v2 (memory_summary.md, later MEMORY.md);
+ *  older Codex versions in memories/MEMORY.md. The first file that exists, or undefined. */
+export function memoryNotesFile(home: string, exists: (path: string) => boolean = existsSync): string | undefined {
+  return [join(home, 'memories_v2', 'MEMORY.md'), join(home, 'memories_v2', 'memory_summary.md'), join(home, 'memories', 'MEMORY.md'), join(home, 'memories', 'memory_summary.md')].find(path => exists(path));
 }

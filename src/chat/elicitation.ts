@@ -1,6 +1,8 @@
 import type { RequestId } from '../protocol/RequestId';
 import type { McpServerElicitationRequestParams } from '../protocol/v2/McpServerElicitationRequestParams';
 import type { JsonValue } from '../protocol/serde_json/JsonValue';
+import type { ToolRequestUserInputParams } from '../protocol/v2/ToolRequestUserInputParams';
+import type { ToolRequestUserInputResponse } from '../protocol/v2/ToolRequestUserInputResponse';
 
 export interface ElicitationField {
   name: string; title: string; description?: string; type: 'string' | 'number' | 'integer' | 'boolean' | 'enum' | 'multi';
@@ -10,7 +12,10 @@ export interface ElicitationField {
 export interface ElicitationCard {
   id: RequestId; threadId: string; turnId: string | null; server: string; message: string;
   fields: ElicitationField[]; url?: string; unsupported?: string;
+  /** 0.8.0: Codex's own questions (request_user_input, used in Plan mode): pick one choice or write another answer. */
+  questions?: CodexQuestion[];
 }
+export interface CodexQuestion { id: string; header: string; question: string; options: { label: string; description: string }[]; other: boolean; secret: boolean }
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string');
 
@@ -77,4 +82,24 @@ export function validateElicitation(card: ElicitationCard, raw: unknown): JsonVa
     result[field.name] = value as JsonValue;
   }
   return result;
+}
+
+/** 0.8.0: Codex asks the user questions with choices (item/tool/requestUserInput). Shown like a form card. */
+export function questionCard(id: RequestId, params: ToolRequestUserInputParams): ElicitationCard {
+  const questions = params.questions.slice(0, 20).map(question => ({ id: question.id, header: question.header, question: question.question,
+    options: (question.options ?? []).map(option => ({ label: option.label, description: option.description })), other: question.isOther || !question.options?.length, secret: question.isSecret }));
+  return { id, threadId: params.threadId, turnId: params.turnId, server: 'Codex', message: '', fields: [], questions };
+}
+/** The answer for Codex: the chosen label or the user's own text for each question. Skip sends no answers. */
+export function questionAnswers(card: ElicitationCard, raw: unknown, skip = false): ToolRequestUserInputResponse {
+  const answers: ToolRequestUserInputResponse['answers'] = {};
+  if (skip) return { answers };
+  if (!record(raw)) throw new Error('Choose an answer for each question.');
+  for (const question of card.questions ?? []) {
+    const value = typeof raw[question.id] === 'string' ? (raw[question.id] as string).trim() : '';
+    if (!value) throw new Error(`Choose an answer for: ${question.header || question.question}`);
+    if (!question.other && !question.options.some(option => option.label === value)) throw new Error(`Choose one of the offered answers for: ${question.header || question.question}`);
+    answers[question.id] = { answers: [value] };
+  }
+  return { answers };
 }

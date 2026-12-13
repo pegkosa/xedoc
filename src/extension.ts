@@ -1,6 +1,6 @@
 import {canMcpSignIn} from './backend/mcpState';
 import {PREFERENCE_DEFAULTS,readPreferences,preferenceUpdates} from './settings/preferences';
-import {accountContent} from './ui/accountContent';
+import {accountContent,type UsageSummary} from './ui/accountContent';
 import { AutoTitles } from './chat/autoTitles';
 import { titleCatalog,titleClientArgs,TITLE_DISABLED_FEATURES } from './chat/titleClient';
 import { privateDirectory,atomicJson } from './engine/checkpointFiles';
@@ -11,14 +11,14 @@ import { HostPolicy } from './engine/hostPolicy';
 import { assertPolicyAllows,isModelAllowed,isModeAllowed,resolvePolicy } from './engine/policy';
 import { createSecretMasker } from './engine/secrets';
 import { maskDisplay } from './engine/display';
-import { UsageStore,type UsageZone,type UsageWarningLimit,type CostRates } from './engine/usage';
+import { UsageStore,type UsageZone,type UsageWarningLimit } from './engine/usage';
 import { ChatRuntime } from './chat/runtime';
 import { exportChatCommand } from './engine/export';
 import { applyUndo, changesFrom, planUndo, StaleUndoError, type UndoPlan } from './engine/undoChanges';
 import { usagePageContent } from './ui/m3Pages';
 import * as vscode from 'vscode';
 import { isAbsolute, resolve, relative, basename, sep } from 'node:path';
-import { realpath,mkdtemp,rm,stat } from 'node:fs/promises';
+import { mkdtemp,mkdir,rm,stat } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { AppServerClient } from './backend/rpc';
 import { resolveCodex, codexVersion } from './backend/discovery';
@@ -45,14 +45,15 @@ import type { McpNode } from './ui/mcpPage';
 import type { ElicitationCard } from './chat/elicitation';
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
-import { ensureHooksFile, ensureMemoryFile, memoryFile, remember, xedocInstructions, type MemoryScope } from './chat/memory';
+import { ensureHooksFile, ensureMemoryFile, memoryFile, memoryNotesFile, remember, xedocInstructions, type MemoryScope } from './chat/memory';
 import { HOOK_EVENTS } from './chat/state';
 import { homedir } from 'node:os';
 import { xedocHome, editableConfig, prepareHome, PRIVACY_OVERRIDES, importCandidates, importMcp, appendMcpServers, configuredMcpNames } from './backend/home';
 import { claudeMcpServers } from './backend/claudeImport';
 import { chatHtml } from './ui/html';
-import { safeLink } from './ui/links';
-import { fileReference, fileSearchGlob, splitLocation, type FileLocation } from './ui/fileRefs';
+import { localHref, safeLink } from './ui/links';
+import { cleanDeletedChatData } from './backend/dbCleanup';
+import { fileReference, fileSearchGlob, pathAlternatives, splitLocation, type FileLocation } from './ui/fileRefs';
 import { MODES, modePreset, modeSettings, inferMode, type Mode } from './chat/modes';
 
 import type { TurnError } from './protocol/v2/TurnError';
@@ -132,7 +133,6 @@ class Xedoc implements vscode.Disposable {
   private queuedInputDrafts: Record<string, UserInput[][]>;
   private attachmentDrafts: Record<string, Attachment[]>;
   private lastEditor?: vscode.TextEditor;
-  private readonly status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 20);
   private readonly diffs = new PatchDiffs(text=>this.masker.mask(text));
   private readonly sounds: Sounds;
   private soundFiles:Partial<Record<string,string>>={};
@@ -178,8 +178,8 @@ class Xedoc implements vscode.Disposable {
     this.disposables.push(vscode.window.onDidChangeActiveTextEditor(editor=>{if(editor)this.lastEditor=editor;}));
     this.soundFiles=context.globalState.get('soundFiles',{});
     this.sounds = new Sounds(context.extensionUri, () => this.webviewOf([...this.panels.values()].find(panel => !!this.webviewOf(panel)&&panel.visible)) ?? this.webviewOf([...this.panels.values()][0]) ?? (this.pageKind!=='mcp'?this.webviewOf(this.pagePanel):undefined),()=>this.soundFiles);
-    this.status.command = 'xedoc.chats.focus'; this.status.text = '$(comment-discussion) Xedoc · 0 running'; this.status.show();
-    this.disposables.push(this.status, this.diffs, this.sounds);
+    // 0.8.0: no status bar item; the side bar and the tasks badge show what runs.
+    this.disposables.push(this.diffs, this.sounds);
     // 0.7.7: Xedoc Voice installed or removed: show or hide the microphone button without a restart.
     if (typeof vscode.extensions.onDidChange === 'function') this.disposables.push(vscode.extensions.onDidChange(() => void this.refreshVoice()));
     this.disposables.push({ dispose: () => this.stopVoiceLevels() });
@@ -199,6 +199,7 @@ class Xedoc implements vscode.Disposable {
       }));
     };
     command('newChat', () => this.newChat());
+    command('newQuickChat', () => this.newChat(true));
     command('openChat', value => this.openCommand(typeof value === 'string' ? value : this.selectedIds(value)[0]));
     command('refresh', async action => {
       if (action === 'dismissSidebarError') { this.tree.error = undefined; this.tree.refresh(); return; }
@@ -296,7 +297,7 @@ class Xedoc implements vscode.Disposable {
     const chat = this.service?.chats.get(thread.id);
     const waiting = !!chat?.approvals.length || !!chat?.elicitations?.length || (thread.status.type === 'active' && thread.status.activeFlags.includes('waitingOnApproval'));
     const status = waiting ? 'waiting' : chat?.error || thread.status.type === 'systemError' ? 'error' : (chat ? chat.running : thread.status.type === 'active') ? 'running' : 'idle';
-    return { id: thread.id, title: thread.name || (chat?.firstMessage||this.titles?.firstMessages.get(thread.id)?shortenTitle(chat?.firstMessage||this.titles?.firstMessages.get(thread.id)||''):chat?.title||shortenTitle(thread.preview)),firstMessage:chat?.firstMessage||this.titles?.firstMessages.get(thread.id)||thread.preview, cwd: thread.cwd, updatedAt: thread.updatedAt, status, pinned: this.pins.includes(thread.id), archived, sectionId: thread.section?.id ?? null, matchesSearch: this.catalog?.query === this.query && this.catalog.searchMatches.has(thread.id) };
+    return { id: thread.id, title: thread.name || (chat?.firstMessage||this.titles?.firstMessages.get(thread.id)?shortenTitle(chat?.firstMessage||this.titles?.firstMessages.get(thread.id)||''):chat?.title||shortenTitle(thread.preview)),firstMessage:chat?.firstMessage||this.titles?.firstMessages.get(thread.id)||thread.preview, cwd: thread.cwd, ...(this.service?.isGeneral(thread.cwd) ? { general: true } : {}), updatedAt: thread.updatedAt, status, pinned: this.pins.includes(thread.id), archived, sectionId: thread.section?.id ?? null, matchesSearch: this.catalog?.query === this.query && this.catalog.searchMatches.has(thread.id) };
   }
   private threadNode(id: string): Extract<ChatNode, { kind: 'thread' }> | undefined {
     const thread = this.catalog?.threads.get(id) ?? this.catalog?.archived.get(id);
@@ -337,7 +338,7 @@ class Xedoc implements vscode.Disposable {
     if (message.type !== 'command' || typeof message.command !== 'string') return;
     if(message.command==='signIn')return void await this.accountMessage({type:'login'});
     if (message.command === 'mcpPage') { await this.showMcp(); return; }
-    const allowed = ['usage','newChat','account','newGroup','clearSearch','mcpReload','refresh','openChat','pin','unpin','archive','unarchive'];
+    const allowed = ['usage','newChat','newQuickChat','account','newGroup','clearSearch','mcpReload','refresh','openChat','pin','unpin','archive','unarchive'];
     if (!allowed.includes(message.command)) return;
     const node = typeof message.id === 'string' ? this.threadNode(message.id) : undefined;
     if (message.id !== undefined && !node) return;
@@ -490,6 +491,18 @@ class Xedoc implements vscode.Disposable {
   }
 
   private async nativeElicitation(card: ElicitationCard): Promise<void> {
+    if (card.questions) { // 0.8.0: Codex's own questions, one pick list each; Escape skips them all.
+      const values: Record<string, string> = Object.create(null) as Record<string, string>;
+      for (const question of card.questions) {
+        const other = '$(edit) Other answer…';
+        const items = [...question.options.map(option => ({ label: this.masker.mask(option.label), detail: this.masker.mask(option.description), value: option.label })), ...(question.other ? [{ label: other, detail: '', value: '' }] : [])];
+        const picked = question.options.length ? await vscode.window.showQuickPick(items, { title: this.masker.mask(`Codex asks: ${question.header}`), placeHolder: this.masker.mask(question.question) }) : items[0];
+        const value = picked && picked.value ? picked.value : picked ? await vscode.window.showInputBox({ title: this.masker.mask(`Codex asks: ${question.header}`), prompt: this.masker.mask(question.question), password: question.secret }) : undefined;
+        if (!value) { this.service?.answerElicitation(card.threadId, card.id, 'cancel'); return; }
+        values[question.id] = value;
+      }
+      this.service?.answerElicitation(card.threadId, card.id, 'accept', values); return;
+    }
     const action = await vscode.window.showQuickPick(card.unsupported ? ['Decline', 'Cancel'] : ['Accept', 'Decline', 'Cancel'], { title: this.masker.mask(`MCP request: ${card.server}`), placeHolder: this.masker.mask(card.message) });
     if (action !== 'Accept') { this.service?.answerElicitation(card.threadId, card.id, action === 'Decline' ? 'decline' : 'cancel'); return; }
     if (card.url) {
@@ -517,11 +530,12 @@ class Xedoc implements vscode.Disposable {
   private refreshMasker():void {
     this.masker=createSecretMasker();for(const id of this.rowSyncs.keys())this.resyncChat(id,true);/* new masking rules: re-mask and resend everything */
   }
-  private usagePeriods():{today:number;week:number;month:number}{const summary=this.usage.summary({zone:this.usageZone});return {today:summary.today.totalTokens,week:summary.week.totalTokens,month:summary.month.totalTokens};}
+  private usagePeriods():UsageSummary{const summary=this.usage.summary({zone:this.usageZone});
+    return {today:summary.today.totalTokens,week:summary.week.totalTokens,month:summary.month.totalTokens};}
   private usagePage():import('./ui/m3Pages').UsagePage {
     const config=vscode.workspace.getConfiguration('xedoc');const chats=[...this.service?.threads.values()??[]].map(thread=>({id:thread.id,title:thread.name||shortenTitle(thread.preview)}));
     for(const turn of this.usage.snapshot().turns)if(turn.threadId!==TITLES_USAGE_ID&&!chats.some(chat=>chat.id===turn.threadId))chats.push({id:turn.threadId,title:'Saved chat '+turn.threadId.slice(0,8)});
-    return maskDisplay({summary:this.usage.summary({zone:this.usageZone,threadId:this.usageThread,rates:config.get<CostRates>('costRates',{})}),zone:this.usageZone,threadId:this.usageThread,chats:chats.filter(chat=>chat.id!==TITLES_USAGE_ID),titles:this.usageThread?undefined:this.usage.summary({zone:this.usageZone,threadId:TITLES_USAGE_ID,rates:config.get<CostRates>('costRates',{})}),pending:this.runtime?.hasPendingUsage,warning:config.get<UsageWarningLimit|null>('usage.warningLimit',null)},this.masker);
+    return maskDisplay({summary:this.usage.summary({zone:this.usageZone,threadId:this.usageThread}),zone:this.usageZone,threadId:this.usageThread,chats:chats.filter(chat=>chat.id!==TITLES_USAGE_ID),titles:this.usageThread?undefined:this.usage.summary({zone:this.usageZone,threadId:TITLES_USAGE_ID,}),pending:this.runtime?.hasPendingUsage,warning:config.get<UsageWarningLimit|null>('usage.warningLimit',null)},this.masker);
   }
   private checkUsageWarning():void {
     const warning=this.usage.warning(vscode.workspace.getConfiguration('xedoc').get<UsageWarningLimit|null>('usage.warningLimit',null),{zone:this.usageZone});if(!warning)return;
@@ -537,9 +551,9 @@ class Xedoc implements vscode.Disposable {
     if(result==='disabled')throw new Error('Export is locked by your IT policy.');if(result==='saved')void vscode.window.showInformationMessage('Chat exported to Markdown.');
   }
   private cancelEdit(id:string,notify=true):void {this.pendingEdits.get(id)?.release?.();this.pendingEdits.delete(id);if(notify)void this.post(this.webviewOf(this.panels.get(id)),{type:'editClosed'});}
-  private async quietFolder(cwd:string):Promise<void>{
-    const service=await this.backend();const target=await realpath(cwd);
-    const chats=[];for(const state of service.chats.values()){try{if(await realpath(state.cwd)===target)chats.push(state);}catch(error){if(!['ENOENT','ENOTDIR'].includes((error as NodeJS.ErrnoException).code??''))throw error;}}
+  /** 0.8.0: Edit stops only the chat being edited; other chats (also in the same folder) keep working. */
+  private async quietChat(id:string):Promise<void>{
+    const service=await this.backend();const own=service.chats.get(id);const chats=own?[own]:[];
     for(const state of chats){state.queuePaused=true;const deadline=Date.now()+20000;while(state.starting&&!state.turnId){if(Date.now()>deadline)throw new Error('A turn is still starting. Wait for it, or finish an open rewind confirmation, then try again.');await new Promise(done=>setTimeout(done,25));}if(state.running&&state.turnId)await service.stop(state.id);}await Promise.all(chats.map(state=>service.waitIdle(state.id)));this.saveQueues();
   }
   /** The user messages of one answer up to (and including) the clicked one (0.6.0 "A": a message added while Codex worked
@@ -552,7 +566,7 @@ class Xedoc implements vscode.Disposable {
     return {text:picked.map(textOf).filter(text=>text.trim()).join('\n\n'),inputs:picked.flatMap(user=>user.content.filter(input=>input.type!=='text')),added:picked.length>1};
   }
   private async prepareEdit(id:string,turnId:string,kind:'edit'|'rewind'|'fork',rowId?:string):Promise<void>{
-    this.cancelEdit(id);const service=await this.backend();const state=await service.open(id);await this.quietFolder(state.cwd);
+    this.cancelEdit(id);const service=await this.backend();const state=await service.open(id);await this.quietChat(id);
     const picked=this.messagesUpTo((await service.history(id)).find(turn=>turn.id===turnId),turnId,rowId);if(!picked)throw new Error('This message is no longer available. Reopen the chat.');
     const text=picked.text;
     const pending:{kind:typeof kind;turnId:string;text:string;inputs:UserInput[];cwd?:string;plan?:UndoPlan;release?:()=>void}={kind,turnId,text,inputs:picked.inputs};
@@ -596,7 +610,7 @@ class Xedoc implements vscode.Disposable {
       const changes=changesFrom(await service.history(id),pending.turnId);const skipKeys=new Set(skip.map(value=>Number(value.replace(/^@/,''))).filter(Number.isInteger));
       try{await applyUndo(changes,pending.cwd,pending.plan,skipKeys);}
       catch(error){pending.plan=await planUndo(changes,pending.cwd);if(error instanceof StaleUndoError){this.postEdit(id,error.message);return;}this.postEdit(id,'Undo did not finish. Check this new list before trying again. '+friendlyError(error).message);throw error;}
-    }else await this.quietFolder(state.cwd);
+    }else await this.quietChat(id);
     if(pending.kind==='fork'){
       const fork=await service.forkAt(id,pending.turnId);this.cancelEdit(id);this.showPanel(fork);
       if(!unchanged){await service.revert(fork.id,pending.turnId);await service.send(fork.id,actual,pending.inputs);}return;
@@ -644,7 +658,6 @@ class Xedoc implements vscode.Disposable {
     if(message.type==='usageFilter'&&message.value&&typeof message.value==='object'){const value=message.value as Record<string,unknown>;this.usageZone=value.zone==='local'?'local':'utc';this.usageThread=typeof value.threadId==='string'&&value.threadId?value.threadId:undefined;await this.context.globalState.update('usageZone',this.usageZone);this.postAccount();return;}
     if(message.type==='saveWarning'){const value=message.value as UsageWarningLimit|null;if(value!==null&&(!value||!['day','week'].includes(value.period)||!Number.isSafeInteger(value.tokens)||value.tokens<1))throw new Error('Enter a positive whole token warning amount.');await vscode.workspace.getConfiguration('xedoc').update('usage.warningLimit',value,vscode.ConfigurationTarget.Global);this.postAccount();return;}
     if(message.type==='retryUsage'){await this.runtime?.retryUsage();this.postAccount();return;}
-    if(message.type==='costSettings')return vscode.commands.executeCommand('workbench.action.openSettings','xedoc.costRates');
     if (message.type === 'cliReleases') return vscode.env.openExternal(vscode.Uri.parse(CODEX_RELEASES_URL));
     if (message.type === 'dataControls') return vscode.env.openExternal(vscode.Uri.parse('https://developers.openai.com/api/docs/guides/your-data'));
     if (message.type === 'setPath') return this.setCodexPath();
@@ -815,12 +828,14 @@ class Xedoc implements vscode.Disposable {
       await prepareHome(home);
       this.launchedMaxSubAgents = this.selectedMaxSubAgents(); this.launchedAutoMemory = this.autoMemoryActive();
       const client = new AppServerClient({ executable: path, args: ['app-server', ...PRIVACY_OVERRIDES.flatMap(value => ['-c', value]), ...subAgentArgs(this.launchedMaxSubAgents), ...(this.launchedAutoMemory ? ['-c', 'features.memories=true'] : [])], cwd: vscode.workspace.workspaceFolders?.[0]?.uri.fsPath, env: { ...process.env, CODEX_HOME: home } });
-      this.runtime=new ChatRuntime(this.context.globalStorageUri.fsPath,this.usage,()=>30,()=>{this.postAccount();this.checkUsageWarning();},message=>this.report(new Error(message)),async(state,phase)=>{await this.policy.authorize(state,phase);const cap=this.policy.resolved.policy.maxSubAgents;if(phase==='turn'&&cap!==null&&(this.launchedMaxSubAgents===CODEX_DEFAULT_SUB_AGENTS||typeof this.launchedMaxSubAgents==='number'&&this.launchedMaxSubAgents>cap))throw new Error('Restart Codex now to apply the IT sub-agent maximum before sending another turn.');},message=>{void vscode.window.showInformationMessage(message);});
+      this.runtime=new ChatRuntime(this.context.globalStorageUri.fsPath,this.usage,()=>30,()=>{this.postAccount();this.checkUsageWarning();},message=>this.report(new Error(message)),async(state,phase)=>{await this.policy.authorize(state,phase);const cap=this.policy.resolved.policy.maxSubAgents;if(phase==='turn'&&cap!==null&&(this.launchedMaxSubAgents===CODEX_DEFAULT_SUB_AGENTS||typeof this.launchedMaxSubAgents==='number'&&this.launchedMaxSubAgents>cap))throw new Error('Restart Codex now to apply the IT sub-agent maximum before sending another turn.');});
       await this.runtime.recoverUsage();
       const service = new ChatService(client, () => this.defaults(),this.runtime);
       service.instructions = xedocInstructions(home);
       this.service = service;
-      this.titles=new AutoTitles(this.context.globalState,{enabled:()=>vscode.workspace.getConfiguration('xedoc').get('autoTitle',true),models:async()=>{const models=await service.models();const policy=await this.policy.refresh();return models.filter(model=>isModelAllowed(policy.policy,model.model));},rates:()=>vscode.workspace.getConfiguration('xedoc').get<CostRates>('costRates',{}),authorize:async model=>{const policy=await this.policy.refresh();assertPolicyAllows(policy,{type:'model',model});assertPolicyAllows(policy,{type:'mode',mode:'read-only'});},mask:text=>this.masker.mask(text),helper:(model,effort)=>this.createTitleClient(model,effort),name:id=>(service.threads.get(id)??this.catalog?.archived.get(id))?.name,apply:async(id,title)=>{await client.request('thread/name/set',{threadId:id,name:title});const thread=service.threads.get(id)??this.catalog?.archived.get(id);if(thread)thread.name=title;const state=service.chats.get(id);if(state)state.title=title;},usage:async(event,model)=>{await this.runtime?.externalUsage(TITLES_USAGE_ID,event,model);},changed:()=>this.scheduleUpdate(),failure:()=>this.output.appendLine('Automatic title unavailable; keeping the first-line name.')});
+      // 0.8.0: general chats (no project) use a private empty folder.
+      service.generalFolder = this.generalFolder(); await mkdir(service.generalFolder, { recursive: true });
+      this.titles=new AutoTitles(this.context.globalState,{enabled:()=>vscode.workspace.getConfiguration('xedoc').get('autoTitle',true),models:async()=>{const models=await service.models();const policy=await this.policy.refresh();return models.filter(model=>isModelAllowed(policy.policy,model.model));},rates:()=>({}),authorize:async model=>{const policy=await this.policy.refresh();assertPolicyAllows(policy,{type:'model',model});assertPolicyAllows(policy,{type:'mode',mode:'read-only'});},mask:text=>this.masker.mask(text),helper:(model,effort)=>this.createTitleClient(model,effort),name:id=>(service.threads.get(id)??this.catalog?.archived.get(id))?.name,apply:async(id,title)=>{await client.request('thread/name/set',{threadId:id,name:title});const thread=service.threads.get(id)??this.catalog?.archived.get(id);if(thread)thread.name=title;const state=service.chats.get(id);if(state)state.title=title;},usage:async(event,model)=>{await this.runtime?.externalUsage(TITLES_USAGE_ID,event,model);},changed:()=>this.scheduleUpdate(),failure:()=>this.output.appendLine('Automatic title unavailable; keeping the first-line name.')});
       service.on('firstMessage',(id:string,text:string)=>{void this.titles?.first(id,text);});
       client.on('notification',(event:import('./protocol/ServerNotification').ServerNotification)=>{if(event.method==='thread/name/updated')this.titles?.observeName(event.params.threadId,event.params.threadName??null);});
       service.on('changed', () => this.scheduleUpdate());
@@ -873,7 +888,7 @@ class Xedoc implements vscode.Disposable {
   private async refresh(reconnecting=false): Promise<void> {
     const folders = vscode.workspace.workspaceFolders?.map(folder => folder.uri.fsPath);
     await this.backend(reconnecting);const catalog=this.catalog,generation=this.backendGeneration;
-    try { await catalog?.refresh(!this.tree.allFolders && folders?.length ? folders : undefined, this.query);if(generation!==this.backendGeneration)return;this.titles?.prime([...this.service?.threads.keys()??[],...this.catalog?.archived.keys()??[]],id=>this.readFirstMessage(id)); this.tree.error = undefined; this.updateTreeMessage(); }catch(error){if(generation===this.backendGeneration)throw error;}
+    try { await catalog?.refresh(!this.tree.allFolders && folders?.length ? [...folders, this.generalFolder()] : undefined, this.query);if(generation!==this.backendGeneration)return;this.titles?.prime([...this.service?.threads.keys()??[],...this.catalog?.archived.keys()??[]],id=>this.readFirstMessage(id)); this.tree.error = undefined; this.updateTreeMessage(); }catch(error){if(generation===this.backendGeneration)throw error;}
     finally { this.tree.refresh(); }
   }
 
@@ -910,6 +925,8 @@ class Xedoc implements vscode.Disposable {
       const choice = await vscode.window.showWarningMessage(ids.length === 1 ? 'Delete this chat for good?' : `Delete these ${ids.length} chats for good?`, { modal: true }, 'Delete');
       if (!choice) return; const result = await catalog.delete(ids);
       await Promise.all(result.deleted.map(id=>this.deleteAttachments(id)));
+      // 0.8.0: the deleted text is also removed from Codex's database files (in the background).
+      if (result.deleted.length) void cleanDeletedChatData(this.xedocHomePath()).then(outcome => { for (const [file, reason] of outcome.skipped) this.output.appendLine(this.masker.mask(`Delete Chat clean-up skipped ${file}: ${reason}`)); }, error => this.output.appendLine(this.masker.mask(`Delete Chat clean-up failed: ${String(error)}`)));
       this.pins = this.pins.filter(id => !result.deleted.includes(id)); await this.context.globalState.update('pinnedChats', this.pins);
       if (result.blocked.length) {
         // Codex keeps a chat while a fork still uses its history (0.5.5): say it plainly and offer Archive (allowed).
@@ -952,15 +969,23 @@ class Xedoc implements vscode.Disposable {
     await this.refresh();
   }
 
-  private async newChat(): Promise<void> {
+  private generalFolder(): string { return join(this.context.globalStorageUri.fsPath, 'general-chat'); }
+  private async newChat(general = false): Promise<void> {
     await this.backend();
     const folders = vscode.workspace.workspaceFolders ?? [];
     let cwd: string | undefined;
-    if (folders.length === 1) cwd = folders[0]?.uri.fsPath;
+    if (general) cwd = this.generalFolder();
+    else if (folders.length === 1) cwd = folders[0]?.uri.fsPath;
     else if (folders.length > 1) cwd = (await vscode.window.showWorkspaceFolderPick({ placeHolder: 'Working folder for the new chat' }))?.uri.fsPath;
-    else cwd = (await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, canSelectMany: false, openLabel: 'Use working folder' }))?.[0]?.fsPath;
+    else {
+      // 0.8.0: without an open folder, a general chat is offered first.
+      const pick = await vscode.window.showQuickPick([{ label: '$(comment-discussion) Quick chat', detail: 'No folder: everyday questions; Codex cannot read or change files', general: true }, { label: '$(folder) Choose a folder…', detail: 'A chat that works in a project folder', general: false }], { title: 'New chat' });
+      if (!pick) return;
+      cwd = pick.general ? this.generalFolder() : (await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, canSelectMany: false, openLabel: 'Use working folder' }))?.[0]?.fsPath;
+    }
     if (!cwd) return;
-    const mode = (await this.policy.refresh({mode:vscode.workspace.getConfiguration('xedoc').get<Mode>('defaultMode', 'read-only')})).mode;
+    const isGeneral = cwd === this.generalFolder(); if (isGeneral) await mkdir(cwd, { recursive: true });
+    const mode = isGeneral ? 'read-only' : (await this.policy.refresh({mode:vscode.workspace.getConfiguration('xedoc').get<Mode>('defaultMode', 'read-only')})).mode;
     if (mode === 'full-access' && !await this.confirmFullAccess()) return;
     const stepsView = vscode.workspace.getConfiguration('xedoc').get<StepsView>('stepsView', 'brief');
     const state = await (await this.backend()).newChat(cwd, mode);
@@ -1011,7 +1036,7 @@ class Xedoc implements vscode.Disposable {
     // 0.7.1: a chat the user opened (New chat, chat list, fork) gets the focus once its page is ready, so the cursor waits in
     // the message box. Tabs restored after a VS Code restart never take the focus.
     if (!restored) this.focusOnReady.set(state.id, Date.now());
-    const panel = restored ?? vscode.window.createWebviewPanel('xedoc.chat', state.title, vscode.ViewColumn.Active, {
+    const panel = restored ?? vscode.window.createWebviewPanel('xedoc.chat', (state.quick ? '⚡️ ' : '') + state.title, vscode.ViewColumn.Active, {
       enableScripts: true, retainContextWhenHidden: true,
       localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, 'dist'), vscode.Uri.joinPath(this.context.extensionUri, 'media'), vscode.Uri.file(this.attachmentStorage().directory(state.id))],
     });
@@ -1112,19 +1137,19 @@ class Xedoc implements vscode.Disposable {
   /** 0.7.1 /memory: open the rules for all projects or for this project; turn automatic memory on or off. */
   private async memoryCommand(id: string): Promise<void> {
     const state = await (await this.backend()).open(id); const home = this.xedocHomePath();
-    const notes = join(home, 'memories', 'MEMORY.md'); const auto = this.autoMemory();
+    const notes = memoryNotesFile(home); const auto = this.autoMemory();
     type Item = vscode.QuickPickItem & { action: 'global' | 'project' | 'notes' | 'toggle' };
     const items: Item[] = [
       { label: '$(globe) Memory for all projects', description: this.masker.mask(memoryFile('global', home, state.cwd)), detail: 'Your personal rules, for example how Codex should answer', action: 'global' },
       { label: '$(folder) Memory for this project', description: this.masker.mask(memoryFile('project', home, state.cwd)), detail: 'Rules and facts for this project', action: 'project' },
-      ...(existsSync(notes) ? [{ label: '$(sparkle) Automatic memory notes', description: this.masker.mask(notes), detail: 'What Codex learned from your chats by itself', action: 'notes' as const }] : []),
+      ...(notes ? [{ label: '$(sparkle) Automatic memory notes', description: this.masker.mask(notes), detail: 'What Codex learned from your chats by itself', action: 'notes' as const }] : []),
       { label: auto ? '$(circle-slash) Turn automatic memory off' : '$(sparkle) Turn automatic memory on', detail: auto ? 'Codex stops reading your chats in the background' : 'Codex reads your recent chats in the background, keeps notes and gives new chats a short summary (extra model requests, not counted in Usage)', action: 'toggle' },
     ];
     const picked = await vscode.window.showQuickPick(items, { title: 'Memory', placeHolder: 'Codex reads these rules at the start of every new chat. Tip: start a message with # to add a rule.' });
     if (!picked) return;
     if (picked.action === 'toggle') { const config = vscode.workspace.getConfiguration('xedoc'), info = config.inspect<boolean>('autoMemory'); await config.update('autoMemory', !auto, info?.workspaceFolderValue !== undefined ? vscode.ConfigurationTarget.WorkspaceFolder : info?.workspaceValue !== undefined ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global); return; }
     if (picked.action === 'project' && !existsSync(state.cwd)) throw new Error('The folder of this chat no longer exists.');
-    const path = picked.action === 'notes' ? notes : memoryFile(picked.action, home, state.cwd);
+    const path = picked.action === 'notes' && notes ? notes : memoryFile(picked.action === 'notes' ? 'global' : picked.action, home, state.cwd);
     if (picked.action !== 'notes') await ensureMemoryFile(path, picked.action);
     await this.openFile(path);
   }
@@ -1258,6 +1283,10 @@ class Xedoc implements vscode.Disposable {
     if (message.type === 'remember' && typeof message.text === 'string' && message.text.trim()) { await this.rememberCommand(id, message.text.trim(), webview); return; }
     if (message.type === 'addSkill' && typeof message.id === 'string') { const service = await this.backend(); const state = await service.open(id); const skill = (await service.skills(state.cwd)).find(item => skillId(item) === message.id); if (!skill) throw new Error('This skill is no longer available. Open the / menu again.'); await this.acceptAttachment(id, { id: randomUUID(), kind: 'skill', name: skill.name, path: skill.path }); void this.post(webview, { type: 'attachmentStored', uploadId: message.uploadId }); return; }
     if (message.type === 'chatFocus' && typeof message.focused === 'boolean') { await vscode.commands.executeCommand('setContext', 'xedoc.chatFocus', message.focused && panel.active); return; }
+    // 0.8.0: a long task (a minute or more) ended: a short note, also when the chat is not in view.
+    if (message.type === 'taskFinished' && typeof message.name === 'string') { void vscode.window.showInformationMessage(this.masker.mask(`Task ${message.failed === true ? 'failed' : 'finished'}: ${message.name.slice(0, 120)}`)); return; }
+    // 0.8.0: × in the tasks list stops one background command.
+    if (message.type === 'stopTask' && typeof message.processId === 'string') { await (await this.backend()).stopTerminal(id, message.processId); return; }
     if (message.type === 'selectStepsView' && (message.view === 'brief' || message.view === 'detailed')) { await this.updateChatPreferences(id, 'stepsView', message.view); return; }
     if (message.type === 'stepsView' || message.type === 'clearScreen' || message.type === 'showHistory') { await this.updateChatPreferences(id, message.type); return; }
     if (message.type === 'restart' || message.type === 'retry') { await this.restart(); return; }
@@ -1421,6 +1450,7 @@ class Xedoc implements vscode.Disposable {
   private async setMode(id: string, mode: Mode): Promise<void> {
     const service = await this.backend();
     if (service.chats.get(id)?.running) throw new Error('Wait for the turn to finish before changing mode.');
+    if (mode !== 'read-only' && service.isGeneral(service.chats.get(id)?.cwd)) throw new Error('A quick chat stays read-only. Start a chat in a folder to let Codex change files.');
     if (mode === 'full-access' && !await this.confirmFullAccess()) return;
     assertPolicyAllows(await this.policy.refresh(),{type:'mode',mode});service.setMode(id, mode);await this.saveChatChoices(service.chats.get(id)!);
   }
@@ -1435,6 +1465,7 @@ class Xedoc implements vscode.Disposable {
 
   private async openLink(href: string, cwd?: string): Promise<void> {
     href = href.trim();
+    const local = localHref(href); if (local !== href) { const { path: file, ...location } = splitLocation(local); await this.openLocalFile(file, location, cwd); return; }
     if (!safeLink(href)) throw new Error('This link type is not supported.');
     if (/^(https?:|mailto:)/i.test(href)) { await vscode.env.openExternal(vscode.Uri.parse(href, true)); return; }
     if (!cwd || href.startsWith('#')) return;
@@ -1443,7 +1474,7 @@ class Xedoc implements vscode.Disposable {
       const uri = vscode.Uri.parse(href, true);
       if (uri.authority && uri.authority !== 'localhost') throw new Error('Remote file authorities are not supported.');
       path = uri.fsPath + (uri.fragment ? `#${uri.fragment}` : '');
-    } else path = decodeURIComponent(path);
+    } else { try { path = decodeURIComponent(path); } catch { /* 0.8.0: a raw % (recipe_%.bbappend) stays as written */ } }
     const { path: file, ...location } = splitLocation(path);
     await this.openLocalFile(file, location, cwd);
   }
@@ -1457,8 +1488,9 @@ class Xedoc implements vscode.Disposable {
   private async openLocalFile(path: string, location: FileLocation, cwd?: string): Promise<void> {
     const full = path.startsWith('~/') ? join(homedir(), path.slice(2)) : path;
     const bases = isAbsolute(full) ? [''] : [...new Set([cwd, ...(vscode.workspace.workspaceFolders ?? []).map(folder => folder.uri.fsPath)].filter((base): base is string => !!base))];
-    for (const base of bases) {
-      const candidate = base ? resolve(base, full) : full;
+    // 0.8.0: also b/src/app.ts as src/app.ts (Codex's diff style) and D:\x as /mnt/d/x in WSL.
+    for (const form of [full, ...pathAlternatives(full)]) for (const base of isAbsolute(form) ? [''] : bases) {
+      const candidate = base ? resolve(base, form) : form;
       const kind = await stat(candidate).then(info => info.isDirectory() ? 'folder' : 'file', () => undefined);
       if (kind === 'folder') { await vscode.commands.executeCommand('revealInExplorer', vscode.Uri.file(candidate)); return; }
       if (kind === 'file') { await this.showFileAt(vscode.Uri.file(candidate), location); return; }
@@ -1535,11 +1567,6 @@ class Xedoc implements vscode.Disposable {
       this.updateTimer = undefined;
       this.tree.refresh();
       this.postMcp();
-      const chats = [...(this.service?.chats.values() ?? [])];
-      const running = chats.filter(chat => chat.running).length; const waiting = chats.filter(chat => chat.approvals.length || chat.elicitations?.length).length;
-      const queued = chats.reduce((count, chat) => count + (chat.queued?.length ?? 0), 0);
-      this.status.text = `$(comment-discussion) Xedoc · ${running} running${waiting ? ` · ${waiting} waiting` : ''}${queued ? ` · ${queued} queued` : ''}`;
-      this.status.tooltip = 'Focus Chats';
       for (const id of this.panels.keys()) this.postState(id);
     }, 40);
   }
@@ -1551,7 +1578,8 @@ class Xedoc implements vscode.Disposable {
     if(state.plan){const previous=this.context.globalState.get<Record<string,Mode>>('planPreviousModes',{})[id];if(previous&&MODES.some(mode=>mode.id===previous))state.plan.previousMode=previous;}
     state.changedFiles??=this.context.globalState.get<Record<string,ChatState['changedFiles']>>('changedFiles',{})[id];
     const named=this.service?.threads.get(id)?.name;if(named)state.title=named;else if(state.firstMessage||this.titles?.firstMessages.get(id))state.title=shortenTitle(state.firstMessage||this.titles?.firstMessages.get(id)||'');
-    panel.title = this.masker.mask(state.title).replace(/\s+/g, ' ');
+    // 0.8.0: a quick chat's tab starts with ⚡, like its row in the side bar.
+    panel.title = (state.quick ? '⚡️ ' : '') + this.masker.mask(state.title).replace(/\s+/g, ' ');
     state.recordedTokens = state.tokenUsage?.total.totalTokens ?? this.usage.threadTokens(id);
     const config = vscode.workspace.getConfiguration('xedoc');
     const attachments=(this.attachmentDrafts[id]??[]).map(item=>({...item,thumbnail:item.kind==='image'?webview.asWebviewUri(vscode.Uri.file(item.path)).toString():undefined}));

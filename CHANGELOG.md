@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.8.0 - 2026-12-13
+
+- **When you sent it**: hover over one of your messages to see its time at the right of the box (24-hour clock, for example 19:54; the date for older days, for example 11 Dec; the full date and time as a tooltip).
+- **Codex asks you a question** (for example in Plan mode): its choices now show in the chat as rows you click, with a short note under each. When Codex allows it, **Other** takes your own words. **Send answer** sends your choices to Codex; **Skip** lets Codex go on without them. Before, Xedoc showed "cannot display" and declined the question. Codex may now ask such questions in every chat, not only in Plan mode.
+- **Lists with boxes in an answer** (`- [ ]`): you can tick the boxes now. **Reply with 2 ticked items** puts the ticked lines into the message box, so you can add more and send.
+- More file links open: file names with **%** (`recipe_%.bbappend`), links like `app.ts:10-20` and `Makefile:3`, `file.ts:L42`, `*_defconfig`, `.ld`, `.j2` and other common file types, `vscode://file/…` links, Codex's `a/` and `b/` diff paths, and Windows paths seen from WSL (`D:\…` as `/mnt/d/…`).
+- Detailed view: the step dots no longer overlap the step names.
+- The side bar highlight follows the chat tab you switch to (a selection of several chats for a batch action stays).
+- The live line says **Thinking…** only while Codex is really thinking; between steps it says **Working…**. The clock shows the time since the answer started (its tooltip says so).
+- **/memory → Automatic memory notes** also appears with the newer Codex memory (the notes in `memories_v2`).
+- **Chats in the same folder work at the same time.** Before, a second chat waited ("Starting…") until the first one finished. **Edit** now stops only the chat you edit. Undo stays safe: it does not restore a file whose lines another chat changed later.
+- **Tasks and agents**: while Codex works, pills with a green dot show right after **Brief** in the message box: **● 2 tasks** for running commands and tools, **● 2 agents** for the agents of this answer (grey at 0 when they are done). Click a pill to see each one with a short title of the work (*Running the tests*, *Building*, *Searching the code*) and, under it, what exactly runs or the agent's task, with how long it runs; click an entry to go to its step. Commands Codex keeps running in the background stay in the tasks list, also after the answer; **×** stops only that one.
+- **Detailed** shows each step's result and time on its line (for example `npm test → 296 passed · 1 min 5 s`), and Thought rows that follow each other are one row.
+- **Usage shows tokens only**: the optional cost estimates and the `xedoc.costRates` setting are removed, because the estimates could be wrong.
+- Xedoc no longer adds an item to the status bar; the side bar and the tasks and agents pills show what runs.
+- Small look changes: **Ⓐ** for Auto mode, a sharper **/** (commands) button, a tools icon for `/hooks`, and the side bar's **Active** filter is a green dot (grey when no chat runs).
+- **Delete Chat** also removes the deleted text from Codex's database files, so it cannot be read back from them.
+- **Quick chat**: the AI chat you know from your web browser, inside VS Code, for everyday questions without a project (explain, write, translate, brainstorm). Start it with **⚡ Quick chat** at the top right of the Chats heading in the side bar (also **Xedoc: New Quick Chat**). It has no folder and Codex gets no terminal, code or computer tools there, so it cannot read or change your files; your MCP servers are available. Without an open folder, **New chat** offers it first. Quick chats are listed with your other chats, with a ⚡ before the name (also on the tab); pin, groups and archive work as usual. A quick chat is always read-only, so it has no mode button.
+
 ## 0.7.7 - 2026-12-10
 
 - Message box: **↑** on the first line shows your earlier messages of this chat, newest first; **↓** on the last line goes back, and after the newest one your unsent text returns.

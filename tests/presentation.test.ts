@@ -27,7 +27,7 @@ test('running Brief view says what Codex does in short words, never the raw comm
   state.running = true; state.turnId = 'turn';
   const entry = presentChat(state, {})[0];
   assert.ok(entry?.kind === 'steps'); assert.equal(entry.summary, 'Working… · running a command · 2 steps'); assert.ok(!entry.summary.includes('/bin/bash'));
-  state.rows[1]!.status = 'ok'; const between = presentChat(state, {})[0]; assert.ok(between?.kind === 'steps'); assert.equal(between.summary, 'Thinking… · 2 steps', 'between steps Codex is thinking');
+  state.rows[1]!.status = 'ok'; const between = presentChat(state, {})[0]; assert.ok(between?.kind === 'steps'); assert.equal(between.summary, 'Working… · 2 steps', '0.8.0: between steps the activity is unknown, so no "Thinking…"');
   state.rows[1] = row('Tool · issues / search', 'tool', { status: 'running' }); const mcp = presentChat(state, {})[0]; assert.ok(mcp?.kind === 'steps'); assert.equal(mcp.summary, 'Working… · using issues · 2 steps');
   state.rows[1] = row('Agents · Wait for 6 agents', 'tool', { status: 'running' }); const agents = presentChat(state, {})[0]; assert.ok(agents?.kind === 'steps'); assert.equal(agents.summary, 'Working… · waiting for agents · 2 steps');
 });
@@ -67,4 +67,28 @@ test('0.6.0: one finished step says "1 step", not "1 steps"', () => {
   const state = chat([row('user', 'user'), row('only', 'tool')]);
   const entry = presentChat(state, {}).find(item => item.kind === 'steps');
   assert.ok(entry?.kind === 'steps'); assert.match(entry.summary, /· 1 step$/); assert.ok(!entry.summary.includes('1 steps'));
+});
+
+test('0.8.0 Detailed: results and times on the step line, Thought rows folded', async () => {
+  const { stepLine, detailedRows } = await import('../src/chat/presentation');
+  const { stepResult } = await import('../src/chat/state');
+  assert.equal(stepResult('compiling\n\x1b[32m389 comparisons matched\x1b[0m\n', 0), '389 comparisons matched');
+  assert.equal(stepResult('error: x', 2), 'exit 2');
+  assert.equal(stepResult('', 0), undefined);
+  const run = row('Command · npm test', 'tool', { step: { kind: 'run', detail: 'npm test', result: '296 passed', durationMs: 65000 } });
+  assert.deepEqual([stepLine(run).result, stepLine(run).time], ['296 passed', '1 min 5 s']);
+  assert.equal(stepLine(row('Command · ls', 'tool', { step: { kind: 'run', detail: 'ls', durationMs: 40 } })).time, '40 ms');
+  const rows = [row('ask', 'user'), row('t1', 'reasoning', { summary: ['A'] }), row('t2', 'reasoning', { summary: ['B'] }), run,
+    row('bad', 'tool', { status: 'failed', step: { kind: 'run', detail: 'make', result: 'exit 2' } }), row('t3', 'reasoning', { summary: ['C'] }), row('done', 'assistant')];
+  const detailed = detailedRows(rows);
+  assert.deepEqual(detailed.map(item => item.id), ['turn/ask', 'turn/t1', 'turn/Command · npm test', 'turn/bad', 'turn/t3', 'turn/done'], 'two Thought rows in a row fold into one');
+  assert.deepEqual(detailed[1]!.summary, ['A', 'B']);
+  assert.deepEqual(presentChat(chat(rows), { stepsView: 'detailed' }).map(entry => entry.kind === 'row' ? entry.row.id : entry.kind), detailed.map(item => item.id));
+});
+
+test('0.8.0 Brief: while Codex waits for your answer the summary says so', () => {
+  const state = chat([row('ask', 'user'), row('think', 'reasoning', { status: 'running' })]);
+  state.running = true; state.turnId = 'turn'; state.elicitations = [{ id: 1, threadId: 'chat', turnId: 'turn', server: 'Codex', message: '', fields: [], questions: [] }];
+  const entry = presentChat(state, {}).find(item => item.kind === 'steps');
+  assert.ok(entry?.kind === 'steps'); assert.match(entry.summary, /^Waiting for your answer · /);
 });

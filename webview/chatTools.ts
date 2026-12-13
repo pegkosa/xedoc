@@ -119,7 +119,7 @@ export class ChatTools {
     const pattern=new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'giu');
     for(const body of document.querySelectorAll('#messages .row > .body')){
       const walker=document.createTreeWalker(body,NodeFilter.SHOW_TEXT);const texts:{node:Text;start:number;end:number}[]=[];let item:Node|null;let content='';
-      while((item=walker.nextNode()))if(!item.parentElement?.closest('button,textarea')){const text=item as Text;const start=content.length;content+=text.data;texts.push({node:text,start,end:content.length});}
+      while((item=walker.nextNode()))if(!item.parentElement?.closest('button,textarea,.msg-time')){const text=item as Text;const start=content.length;content+=text.data;texts.push({node:text,start,end:content.length});}
       const found=[...content.matchAll(pattern)].map(match=>({start:match.index,end:match.index+match[0].length,nodes:[] as HTMLElement[]}));
       for(const text of texts){const matches=found.filter(match=>match.start<text.end&&match.end>text.start);if(!matches.length)continue;const fragment=document.createDocumentFragment();let offset=0;
         for(const match of matches){const start=Math.max(0,match.start-text.start),end=Math.min(text.node.length,match.end-text.start);fragment.append(document.createTextNode(text.node.data.slice(offset,start)));const mark=document.createElement('mark');mark.className='chat-match';mark.textContent=text.node.data.slice(start,end);fragment.append(mark);match.nodes.push(mark);offset=end;}fragment.append(document.createTextNode(text.node.data.slice(offset)));text.node.replaceWith(fragment);

@@ -1,6 +1,8 @@
 # Xedoc
 
-**A comfortable chat for the Codex CLI inside VS Code.** Each chat opens in its own editor tab. A side bar lists all your chats. Answers stream live, tool steps fold away, and approvals appear as cards in the chat.
+**Codex, with the experience of today's leading AI coding assistants, right inside VS Code.** Every chat has its own editor tab and the side bar keeps all your chats in order. Answers stream live while each step folds into one calm line. Questions, approvals, running tasks and agents appear right where you work, and several chats can work at the same time.
+
+**Quick chat** brings the AI chat you know from your web browser into VS Code: ask anything, explain, write, translate or brainstorm, with one click and without opening a project.
 
 > Xedoc is an independent project. It is not made, sponsored or endorsed by OpenAI. Codex and OpenAI are trademarks of OpenAI. Xedoc does not include the Codex CLI; you install it yourself.
 
@@ -11,19 +13,29 @@
 - **Chats in editor tabs.** Open several chats side by side. Drafts survive a window reload.
 - **Chat list in the side bar.** Pin chats, put them in coloured groups, search, archive, delete, and switch between *This folder* and *All folders*.
 - **Live answers.** Markdown, tables, code blocks with Copy, and file links. Files that Codex mentions open on click: Xedoc asks Codex to write each file with its full path from the chat's folder. If a file is not there, a note offers to search the folder. A live line shows what Codex is doing (*Thinking…*, *Working… · running a command*, *Writing…*) and for how long.
+- **When you sent it.** Hover over one of your messages to see when you sent it, at the right of the box (24-hour clock; the date for older days).
 - **Your message stays in view.** While you scroll through a long answer, the message that started it stays at the top, shortened to 3 lines (**Show more** opens it).
-- **Brief or Detailed steps.** Each step is one line with a dot on a thin line: what it did (**Run**, **Read**, **Search**, **Edit**) and with which command or file. Brief folds an answer's steps into one quiet line; Detailed shows every step. Click a step to see what went in and what came out.
+- **Brief or Detailed steps.** Each step is one line with a dot on a thin line: what it did (**Run**, **Read**, **Search**, **Edit**) and with which command or file. Brief folds an answer's steps into one quiet line; Detailed shows every step with its result and time (for example `npm test → 296 passed · 1 min 5 s`). Click a step to see what went in and what came out.
+- **Codex asks, you click.** When Codex asks you a question with choices (for example in `/plan`), the choices appear as rows to click, and **Other** takes your own words. Lists with boxes in an answer can be ticked; **Reply with ticked items** puts them in the message box.
+- **Several chats at once.** Chats in the same folder work at the same time. While Codex works, pills right after **Brief** in the message box show **● 2 tasks** (running commands and tools) and **● 2 agents** (the agents of this answer). Click a pill to see each one with a short title of the work (for example *Running the tests*, *Searching the code*) and, under it, what exactly runs (`npm test`) or the agent's task, plus how long it runs. Click an entry to go to it. Commands Codex keeps running in the background stay listed; **×** stops only that one.
+- **Quick chat**: the AI chat you know from your web browser, inside VS Code, for everyday questions without a project: explain an idea, write or improve a text, translate, brainstorm, ask about a technology. Start it with **⚡ Quick chat** at the top right of the Chats heading in the side bar. It has no folder and Codex gets no terminal or file tools there, so it cannot read or change your files; it can still ask you questions with choices and use your MCP servers. Quick chats are listed with your other chats, with a ⚡ before the name and on the tab.
 - **Speak instead of typing** (with the free companion extension [**Xedoc Voice**](https://marketplace.visualstudio.com/items?itemName=pegkosa.xedoc-voice)): a microphone button in the message box, or **Ctrl+Alt+M**, records you (a live waveform shows your voice), and Xedoc puts the text in the box for you to check and send. **Settings → Voice** helps you get Xedoc Voice.
 - **Steer or queue.** While Codex works, **Enter** adds your message to the running answer, and **Alt+Enter** queues it as a new message.
-- **Edit, Undo and Fork** under your messages. Undo reverts the file edits Codex made after that message; you choose the files.
+- **Edit, Undo and Fork** under your messages. Undo reverts the file edits Codex made after that message; you choose the files. Edit stops only that chat; Undo leaves a file alone if another chat changed the same lines later.
 - **Changed files** after each answer, with a diff for each file.
 - **Four modes**: Read only, Write, Auto and Full access, plus `/plan`.
 - **MCP servers**: a view and a page with status, tools, Test, Reload and import from `~/.codex`.
-- **Usage**: tokens today, this week and this month, per chat, with optional cost estimates.
+- **Usage**: tokens today, this week and this month, per chat (also on the Settings card).
 - **@ mentions** of workspace files (searches the whole folder while you type), the current file or the selected lines. Attach or paste images and files.
 - **Sounds and notifications** when an answer finishes or Codex needs your approval.
 - **Export** a chat to Markdown, and **find** text in a chat with Ctrl+F.
 - **Memory, skills and hooks**: `#` saves a rule for every chat, `/memory` opens the rules, skills are in the `/` menu, and `/hooks` lets you trust your hooks.
+
+![Codex asks a question with choices: one choice picked, the other answer written, and Send answer](https://raw.githubusercontent.com/pegkosa/xedoc/main/media/screenshots/questions.png)
+
+![While Codex works: a running task and two agents as pills in the message box, with the list of agents open](https://raw.githubusercontent.com/pegkosa/xedoc/main/media/screenshots/tasks.png)
+
+![A quick chat without a project folder: the Quick chat button in the side bar and the bolt on the tab](https://raw.githubusercontent.com/pegkosa/xedoc/main/media/screenshots/quickchat.png)
 
 ## Requirements
 
@@ -42,7 +54,7 @@
 
 1. Install Xedoc and click the Xedoc icon in the Activity Bar.
 2. Click **Sign in** and paste your API key.
-3. Click **New chat** (or press **Ctrl+Alt+X**, **Cmd+Alt+X** on macOS) and type your message.
+3. Click **New chat** (or press **Ctrl+Alt+X**, **Cmd+Alt+X** on macOS) and type your message. Without an open folder, Xedoc offers a quick chat or a folder.
 
 If Xedoc cannot find the Codex CLI, it says why and offers **Set Codex path…**. It finds Codex in the `xedoc.codexPath` setting, then on `PATH`, then in global npm installs.
 
@@ -57,7 +69,7 @@ Click the mode button or press **Shift+Tab** in the message box.
 | **Auto** | Like Write, but Codex's AI reviewer answers requests for more access. | `workspace-write` / `on-request` / `auto_review` |
 | **Full access** | Everything, without asking. Needs a one-time confirmation. | `danger-full-access` / `never` / `user` |
 
-`/plan` makes Codex write a plan without changing anything; **Do it** then runs the plan in your previous mode. Auto's reviewer can make an extra, paid model request.
+`/plan` makes Codex write a plan without changing anything; **Do it** then runs the plan in your previous mode. Auto's reviewer can make an extra, paid model request. A quick chat (no folder) is always read-only, so it has no mode button.
 
 ## Keyboard
 
@@ -143,10 +155,11 @@ url = "https://mcp.example.com/mcp"        # a server on the web
 - **Xedoc has no telemetry** and sends no data anywhere. Its only own network use is the MCP reachability check above (a name lookup and a plain connection to the addresses in your MCP settings) and, only when you dictate with Xedoc Voice, the recording sent to OpenAI's speech-to-text service with your OpenAI key. Codex sends your messages and the files it reads to OpenAI to get answers; MCP servers make their own connections. Xedoc turns off Codex's analytics and feedback uploads.
 - **Auto titles** (`xedoc.autoTitle`, on by default) make one small extra request after the first message of a new chat to give it a short name. Turn it off to keep the first line as the name.
 - Attached files are copied into `~/.xedoc/attachments`. Deleting a chat deletes its copies.
+- **Delete Chat** removes the chat from Codex, then compacts Codex's database files in `~/.xedoc`, so the deleted text cannot be read back from them. (This needs SQLite in VS Code's Node.js; without it the compaction is skipped.)
 - **Dictation** (with Xedoc Voice): the microphone is open only between your two clicks. The recording stays in memory and is sent once to OpenAI's speech-to-text service; it is never saved to a file. If you sign in to Codex with an API key, that key is used. With a ChatGPT sign-in, Xedoc asks once for an OpenAI API key and keeps it in `~/.xedoc/voice.json`, readable only by you.
 - **Import from Claude** reads only the MCP server parts of the Claude Code and Claude Desktop settings files, and only when you use it.
 - Usage numbers are stored locally in VS Code, without message text.
-- With automatic memory on, Codex keeps notes about your chats in `~/.xedoc/memories`. They stay there after you delete a chat; delete the folder to remove them.
+- With automatic memory on, Codex keeps notes about your chats in `~/.xedoc/memories` (newer Codex versions: `~/.xedoc/memories_v2`). They stay there after you delete a chat; delete the folder to remove them.
 - Xedoc hides common key, token and password patterns in what it shows, copies and exports. It cannot recognise every secret format.
 
 ## Settings
@@ -167,7 +180,6 @@ All settings start with `xedoc.`. The most useful ones are also on the **Xedoc S
 | `notifyOnFinish` | `true` | Notification when a hidden chat finishes. |
 | `sound.*` | off | Sounds for finish, approval and error, with volume. |
 | `maxSubAgents` | `Codex default` | How many sub-agents Codex may run at the same time per chat. |
-| `costRates` | `{}` | Optional prices per million tokens, for cost estimates on Usage. |
 | `usage.warningLimit` | off | Optional daily or weekly token warning. |
 
 **For administrators:** `xedoc.policy.*` machine settings can limit models, the highest mode and sub-agents, and disable export. A protected policy file can enforce the same: `/etc/xedoc/policy.json` (Linux), `/Library/Application Support/Xedoc/policy.json` (macOS) or `C:\ProgramData\Xedoc\policy.json` (Windows), with the keys `allowedModels`, `highestMode`, `maxSubAgents`, `disableExport`, `lockAnalyticsOff` and `lockFeedbackOff`.

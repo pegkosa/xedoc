@@ -63,7 +63,7 @@ test('sidebar rendering has segmented scope controls, one-line filter, context a
   const html = sidebarContent(model, {}, designNow);
   assert.match(sidebarContent({...model,account:{signedIn:false,busy:true}}, {}, designNow),/data-command="signIn" disabled aria-busy="true"/);
   assert.match(sidebarContent({...model,account:{signedIn:false,busy:false}}, {}, designNow),/data-command="signIn">Sign in/);
-  for (const label of ['Settings','New chat','This folder','All folders','Filter chats','Active · 1','New group','Ungrouped','Archived chats']) assert.ok(html.includes(label), label);
+  for (const label of ['Settings','New chat','This folder','All folders','Filter chats','<span class="active-word">Active</span><span class="active-count">1</span>','New group','Ungrouped','Archived chats']) assert.ok(html.includes(label), label);
   assert.ok(!html.includes('id="section-mcp"')); assert.ok(mcpSidebarContent(model.servers).includes('Plans')); assert.ok(html.includes('data-folder="this" aria-pressed="true"'));
   assert.ok(html.includes('aria-multiselectable="true"')); assert.ok(html.includes('&lt;script&gt;')); assert.ok(!html.includes('<script>'));
   const context = threadContext(model.chats[1]!, ['chat-1','chat-2']);
@@ -84,4 +84,19 @@ test('drag/drop validates real thread/group ids, rejects archives and cross-root
   assert.equal(sidebarMove({ids:['chat-1'],sectionId:null,cwd:'/other'},model),undefined);
   assert.equal(sidebarMove({ids:['chat-1'],sectionId:'misc',beforeThreadId:'chat-2'},model),undefined);
   assert.equal(sidebarMove({ids:['chat-2'],sectionId:'documents',beforeThreadId:'chat-1'},model)?.beforeThreadId,'chat-1');
+});
+
+test('0.8.0: quick chats (no folder) are listed with the normal chats, can be pinned and grouped, and show a bolt', () => {
+  const model = designSidebar(); const now = model.chats[0]!.updatedAt;
+  const quick = { ...model.chats[0]!, id: 'g1', title: 'Explain callbacks in C', cwd: '/storage/general-chat', general: true, pinned: false, archived: false, sectionId: null, updatedAt: now + 5 };
+  const pinned = { ...quick, id: 'g2', title: 'Pinned quick', pinned: true };
+  const grouped = { ...quick, id: 'g3', title: 'Grouped quick', sectionId: model.sections[0]!.id };
+  const old = { ...quick, id: 'g4', title: 'Old quick', archived: true };
+  const groups = sidebarGroups({ ...model, chats: [...model.chats, quick, pinned, grouped, old] });
+  const where = (id: string) => groups.find(group => group.chats.some(chat => chat.id === id))?.name;
+  assert.deepEqual([where('g1'), where('g2'), where('g3'), where('g4')], ['Ungrouped', 'Pinned', model.sections[0]!.name, 'Archived chats']);
+  assert.ok(!groups.some(group => group.name === 'Quick chats'), 'no separate group');
+  assert.match(sidebarContent({ ...model, chats: model.chats.map(chat => ({ ...chat, status: 'idle' as const })) }), /<span class="active-dot" aria-hidden="true"><\/span><span class="active-word">Active<\/span><span class="active-count">0<\/span>/, 'grey dot at 0');
+  const html = sidebarContent({ ...model, chats: [...model.chats, quick] });
+  assert.match(html, /<span class="chat-name"><span class="quick-mark" title="Quick chat \(no folder\)"[^>]*>⚡️<\/span>Explain callbacks in C/);
 });

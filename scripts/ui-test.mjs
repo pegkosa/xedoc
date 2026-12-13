@@ -103,7 +103,7 @@ try {
     assert.ok(await page.locator('#input').evaluate(node=>node.getBoundingClientRect().height>41&&node.getBoundingClientRect().height<=window.innerHeight*.4));
     await page.locator('#input').fill('');assert.equal(await page.locator('#input').evaluate(node=>node.getBoundingClientRect().height),41);
     assert.equal(await page.locator('#moreActions').count(),0);assert.equal(await page.locator('#stepsView').count(),1);
-    assert.deepEqual(await page.locator('.composer-toolbar > button').evaluateAll(nodes=>nodes.slice(0,5).map(node=>node.id)),['addContext','commands','contextRing','modelEffort','stepsView']);
+    assert.deepEqual(await page.locator('.composer-toolbar > button:not([hidden])').evaluateAll(nodes=>nodes.slice(0,5).map(node=>node.id)),['addContext','commands','contextRing','modelEffort','stepsView']);
     for(const id of ['addContext','commands'])assert.equal(await page.locator('#'+id).evaluate(node=>node.getBoundingClientRect().height),30);
     assert.equal(await page.locator('#send').evaluate(node => node.getBoundingClientRect().width),30);
     assert.equal(await page.locator('#contextPercent').textContent(),'42 %');
@@ -126,7 +126,13 @@ try {
     // 0.5.5: short options UNDER the message, ending at its right edge; Edit/Undo happen in the message box.
     assert.deepEqual(await page.locator('.message-actions button').allTextContents(),['Edit','Undo','Fork']);
     {const bubble=await page.locator('.row.user > .body').boundingBox(),bar=await page.locator('.row.user .message-actions').boundingBox();assert.ok(bar.y>=bubble.y+bubble.height-1,'options under the message');assert.ok(Math.abs(bar.x+bar.width-(bubble.x+bubble.width))<=1,'options end at the right edge of the message');}
+    // 0.8.0: the message time on hover: right of the box, in the middle of its height, never over the text.
+    {const time=page.locator('.row.user > .body > .msg-time');await page.waitForFunction(()=>getComputedStyle(document.querySelector('.row.user > .body > .msg-time')).opacity==='1');assert.match(await time.textContent(),/^(\d{2}:\d{2}|\d{1,2} [A-Z][a-z]{2}( \d{4})?)$/,'24-hour time or a date');assert.match(await time.getAttribute('title'),/^\d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}$/);
+     const bubble=await page.locator('.row.user > .body').boundingBox(),box=await time.boundingBox(),row=await page.locator('.row.user').first().boundingBox();assert.ok(Math.abs((box.y+box.height/2)-(bubble.y+bubble.height/2))<=1,'vertically centred');assert.ok(Math.abs(box.x-(bubble.x+bubble.width+10))<=1.5,'outside the box, 10 px to its right');assert.ok(box.x+box.width<=row.x+row.width+0.5,'inside the free strip: never cut off');
+     
+     assert.equal(await page.locator('#stickyPromptText').evaluate(()=>true),true);}
     await screenshot(`message-actions-${color}`);
+    await page.mouse.move(8,8);await page.waitForFunction(()=>getComputedStyle(document.querySelector('.row.user > .body > .msg-time')).opacity==='0');await page.locator('.row.user').hover();
     await page.locator('#input').fill('my own draft');
     await page.locator('[data-message-action=rewind]').click();await page.locator('#undoPanel:not([hidden])').waitFor();
     assert.equal(await page.locator('#input').inputValue(),fixtures.chat.rows[0].text,'the message is in the message box');assert.equal(await page.locator('#editTitle').textContent(),'Undo and edit message');
@@ -154,10 +160,19 @@ try {
      assert.equal(await live({kind:'tool',title:'Command · ninja -C build',text:'',status:'running'}),'Working…· running a command· 2m 05s');
      assert.equal(await live({kind:'tool',title:'Tool · issues / search',text:'',status:'running'}),'Working…· using issues· 2m 05s');
      assert.equal(await live({kind:'tool',title:'Command · ninja',text:'',status:'running'},{agents:{a1:true,a2:true,a3:false}}),'Working…· running a command· 2m 05s');
-     assert.equal((await page.locator('#agentsBadge').textContent()).replace(/\s+/g,' ').trim(),'2agents');assert.equal(await page.locator('#agentsBadge').isVisible(),true,'running agents in the toolbar middle');
-     {const model=await page.locator('#modelEffort').boundingBox(),badge=await page.locator('#agentsBadge').boundingBox(),mode=await page.locator('#mode').boundingBox();assert.ok(model.x+model.width<=badge.x&&badge.x+badge.width<=mode.x,'between the model chip and the mode');}
-     await live({kind:'reasoning',title:'Reasoning',text:'',status:'running'},{agents:{a1:true}});assert.equal((await page.locator('#agentsBadge').textContent()).replace(/\s+/g,' ').trim(),'1agent');
+     const pill=async id=>(await page.locator(id).textContent()).replace(/\s+/g,' ').trim();
+     assert.equal(await pill('#tasksBadge'),'1task','0.8.0: the running command');assert.equal(await pill('#agentsBadge'),'2agents','0.8.0: two running agents (one done)');
+     await page.locator('#tasksBadge').click();await page.locator('#chatPopup:not([hidden]) .task-item').first().waitFor();
+     assert.deepEqual(await page.locator('#chatPopup .task-name').allTextContents(),['Building']);assert.equal(await page.locator('#chatPopup .task-meta').first().textContent(),'ninja');assert.match(await page.locator('#chatPopup .task-time').first().textContent(),/^\d+s$/);
+     await page.locator('#chatPopup .task-item').first().click();assert.equal(await page.locator('#chatPopup').isVisible(),false,'a task click closes the list and goes to the step');
+     await page.locator('#agentsBadge').click();await page.locator('#chatPopup:not([hidden]) .task-item').first().waitFor();
+     assert.deepEqual(await page.locator('#chatPopup .task-name').allTextContents(),['Agent 1','Agent 2','Agent 3']);assert.equal(await page.locator('#chatPopup .task-time').last().textContent(),'done');await page.keyboard.press('Escape');
+     {const steps=await page.locator('#stepsView').boundingBox(),tasks=await page.locator('#tasksBadge').boundingBox(),agents=await page.locator('#agentsBadge').boundingBox(),mode=await page.locator('#mode').boundingBox();assert.ok(steps.x+steps.width<=tasks.x&&tasks.x+tasks.width<=agents.x&&agents.x+agents.width<=mode.x,'0.8.0: the pills sit between Brief and the mode');assert.ok(tasks.x-(steps.x+steps.width)<=16,'0.8.0: right after Brief: '+(tasks.x-(steps.x+steps.width)));}
+     await live({kind:'reasoning',title:'Reasoning',text:'',status:'running'},{agents:{a1:false}});assert.equal(await pill('#agentsBadge'),'0agents','done agents: grey 0 agents');assert.equal(await page.locator('#tasksBadge').isVisible(),false,'no running command: no tasks pill');
      await live({kind:'reasoning',title:'Reasoning',text:'',status:'running'});assert.equal(await page.locator('#agentsBadge').isVisible(),false,'hidden without agents');
+     assert.equal(await live({kind:'tool',title:'Command · ninja',text:'',status:'ok'}),'Working…· 2m 05s','0.8.0: after a finished step: Working, not Thinking');
+     assert.equal(await live({kind:'reasoning',title:'Reasoning',text:'',status:'ok'}),'Working…· 2m 05s');
+     assert.equal(await page.locator('#workingTime').getAttribute('title'),'Time since this answer started');
      assert.equal(await live({kind:'assistant',title:'Assistant',text:'The',status:'running'}),'Writing…· 2m 05s');
      assert.equal(await live({kind:'assistant',title:'Assistant',text:'Done.',status:'ok'}),'Finalizing…· 2m 05s');
      await page.mouse.move(8,8);await screenshot(`working-${color}`);
@@ -295,6 +310,13 @@ try {
     const fullRequest='Please add short chat titles and clear clipboard feedback for every copy action.\nKeep this full request in the sidebar tooltip.';
     await send('sidebarState',{model:{...fixtures.sidebar,chats:fixtures.sidebar.chats.map(chat=>({...chat,title:chat.id==='chat-1'?'Please add short chat titles and clear…':chat.id==='chat-2'?'Improve chat title feedback':chat.title,firstMessage:['chat-1','chat-2'].includes(chat.id)?fullRequest:undefined}))}});
     await page.waitForFunction(()=>document.querySelector('[data-chat-id=chat-1]')?.getAttribute('title').includes('Keep this full request'));assert.match(await page.locator('[data-chat-id=chat-1] .chat-name').textContent(),/…$/);await screenshot(`titles-sidebar-${color}`);await send('sidebarState',{model:fixtures.sidebar});
+    // 0.8.0: the highlight follows the chat tab that becomes active; a multi-selection stays.
+    {const selected=()=>page.evaluate(()=>[...document.querySelectorAll('.chat-row.selected')].map(node=>node.dataset.chatId));
+     await send('sidebarState',{model:{...fixtures.sidebar,activeId:'chat-1'}});await page.locator('[data-chat-id=chat-2]').click();assert.deepEqual(await selected(),['chat-2']);
+     await send('sidebarState',{model:{...fixtures.sidebar,activeId:'chat-3'}});await page.waitForTimeout(60);assert.deepEqual(await selected(),['chat-3'],'the highlight follows the active tab');await page.locator('[data-chat-id=chat-1]').click({modifiers:['Control']});assert.deepEqual((await selected()).sort(),['chat-1','chat-3'],'Ctrl+click after the highlight followed a tab adds to it');await page.keyboard.press('Escape');
+     await page.locator('[data-chat-id=chat-1]').click();await page.locator('[data-chat-id=chat-2]').click({modifiers:['Control']});
+     await send('sidebarState',{model:{...fixtures.sidebar,activeId:'chat-4'}});await page.waitForTimeout(60);assert.deepEqual((await selected()).sort(),['chat-1','chat-2'],'a multi-selection stays');
+     await page.keyboard.press('Escape');await send('sidebarState',{model:fixtures.sidebar});}
 
     for (const allFolders of [false,true]) {
       const scope = allFolders ? 'all' : 'this';

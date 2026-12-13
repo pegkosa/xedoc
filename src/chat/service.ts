@@ -16,12 +16,15 @@ import type { RequestId } from '../protocol/RequestId';
 import type { CommandExecutionRequestApprovalResponse } from '../protocol/v2/CommandExecutionRequestApprovalResponse';
 import type { FileChangeRequestApprovalResponse } from '../protocol/v2/FileChangeRequestApprovalResponse';
 import { applyNotification, applyTurn, sandboxMode, sandboxPolicy, type ChatState, type ChatSettings } from './state';
-import { elicitationCard, validateElicitation } from './elicitation';
+import { elicitationCard, questionAnswers, questionCard, validateElicitation } from './elicitation';
 import type { McpServerElicitationRequestResponse } from '../protocol/v2/McpServerElicitationRequestResponse';
 import type { PermissionsRequestApprovalResponse } from '../protocol/v2/PermissionsRequestApprovalResponse';
 import type { UserInput } from '../protocol/v2/UserInput';
 import { turnInputs } from './contextInputs';
 import {isXedocThread,isUsedChat} from './visibility';
+/** 0.8.0: Codex tools that a general chat (no project) does not get. Checked with codex 0.173.0. */
+export const GENERAL_CHAT_DISABLED_FEATURES = ['shell_tool', 'code_mode', 'code_mode_only', 'js_repl', 'view_image', 'computer_use', 'browser_use', 'apps', 'plugins', 'deferred_executor', 'request_permissions_tool', 'shell_snapshot', 'multi_agent', 'multi_agent_v2'] as const;
+export const GENERAL_CHAT_INSTRUCTIONS = 'This is a quick chat without a project folder. Answer from what you know and from the conversation. You cannot read, run or change local files here; if a task needs a project, say that the user can start a chat in that folder.';
 
 export const XEDOC_IDENTITY = 'You are Xedoc, an AI assistant inside VS Code. You run on OpenAI models through the Codex CLI. When the user asks who you are, say that you are Xedoc.';
 
@@ -84,11 +87,20 @@ export class ChatService extends EventEmitter {
     this.emit('changed');
   }
 
+  /** 0.8.0: the private empty folder of general chats (no project). Set by the extension. */
+  generalFolder?: string;
+  isGeneral(cwd: string | undefined): boolean { return !!cwd && !!this.generalFolder && cwd === this.generalFolder; }
+  /** A general chat has no terminal, code or computer tools: it cannot read or change local files. Sent at start and every resume. */
+  private toolConfig(cwd: string | undefined): Record<string, boolean> {
+    // 0.8.0: Codex may ask questions with choices in every chat, not only in Plan mode (tested with codex 0.173.0).
+    return { 'features.default_mode_request_user_input': true, ...(this.isGeneral(cwd) ? Object.fromEntries(GENERAL_CHAT_DISABLED_FEATURES.map(name => [`features.${name}`, false])) : {}) };
+  }
   async newChat(cwd: string, mode?: Mode): Promise<ChatState> {
+    if (this.isGeneral(cwd)) mode = 'read-only';
     const settings = effectiveSettings(newChatSettings(this.defaults(), mode), await this.models());
     const proposed:ChatState={id:'new',title:'New chat',cwd,settings,rows:[],running:false,starting:false,disconnected:false,approvals:[],sandboxPolicy:sandboxPolicy(settings.sandbox,cwd)};
     await this.lifecycle?.authorize?.(proposed,'new');
-    const result = await this.client.request('thread/start', { cwd, threadSource:'xedoc', developerInstructions: this.instructions, model: settings.model, config: { model_reasoning_effort: settings.effort, sandbox_mode: settings.sandbox, approval_policy: settings.approvalPolicy, approvals_reviewer: settings.reviewer, ...(proposed.sandboxPolicy.type==='workspaceWrite'?{sandbox_workspace_write:{writable_roots:proposed.sandboxPolicy.writableRoots,network_access:proposed.sandboxPolicy.networkAccess,exclude_tmpdir_env_var:proposed.sandboxPolicy.excludeTmpdirEnvVar,exclude_slash_tmp:proposed.sandboxPolicy.excludeSlashTmp}}:{}) }, sandbox: settings.sandbox, approvalPolicy: settings.approvalPolicy, approvalsReviewer: settings.reviewer });
+    const result = await this.client.request('thread/start', { cwd, threadSource:'xedoc', developerInstructions: this.isGeneral(cwd) ? `${this.instructions ?? ''}\n\n${GENERAL_CHAT_INSTRUCTIONS}`.trim() : this.instructions, model: settings.model, config: { ...this.toolConfig(cwd), model_reasoning_effort: settings.effort, sandbox_mode: settings.sandbox, approval_policy: settings.approvalPolicy, approvals_reviewer: settings.reviewer, ...(proposed.sandboxPolicy.type==='workspaceWrite'?{sandbox_workspace_write:{writable_roots:proposed.sandboxPolicy.writableRoots,network_access:proposed.sandboxPolicy.networkAccess,exclude_tmpdir_env_var:proposed.sandboxPolicy.excludeTmpdirEnvVar,exclude_slash_tmp:proposed.sandboxPolicy.excludeSlashTmp}}:{}) }, sandbox: settings.sandbox, approvalPolicy: settings.approvalPolicy, approvalsReviewer: settings.reviewer });
     if (inferMode(sandboxMode(result.sandbox), result.approvalPolicy, result.approvalsReviewer) !== inferMode(settings.sandbox, settings.approvalPolicy, settings.reviewer)) throw new Error(`Codex did not apply the complete ${describeMode(settings).label} preset. Check the Codex permission settings and try again.`);
     this.threads.set(result.thread.id, result.thread);
     const state = this.createState(result.thread, { ...settings, model: result.model, effort: result.reasoningEffort ?? settings.effort, sandbox: sandboxMode(result.sandbox), approvalPolicy: result.approvalPolicy, reviewer: result.approvalsReviewer }, result.sandbox);
@@ -155,7 +167,7 @@ export class ChatService extends EventEmitter {
     this.latestUsageTurn.delete(id);
     this.buffered.set(id, []);
     try {
-      const result = await this.client.request('thread/resume', { threadId: id, excludeTurns: true });
+      const result = await this.client.request('thread/resume', { threadId: id, excludeTurns: true, config: this.toolConfig(this.threads.get(id)?.cwd) });
       const settings = effectiveSettings({ model: result.model, effort: result.reasoningEffort ?? (this.defaults().effort || 'medium'), ...restoredMode({ sandbox: sandboxMode(result.sandbox), approvalPolicy: result.approvalPolicy, reviewer: result.approvalsReviewer }) }, await this.models());
       const state = this.createState(result.thread, settings, result.sandbox);
       const pending=this.pendingModes.get(id);if(pending){Object.assign(state.settings,modeSettings(pending));state.sandboxPolicy=sandboxPolicy(state.settings.sandbox,state.cwd);}
@@ -235,7 +247,7 @@ export class ChatService extends EventEmitter {
   private async establishBaseline(state:ChatState):Promise<void>{
     if(!this.lifecycle||state.newThread||state.tokenUsage)return;const s=state.settings;
     try{
-      await this.client.request('thread/resume',{threadId:state.id,excludeTurns:false,model:s.model,sandbox:s.sandbox,approvalPolicy:s.approvalPolicy,approvalsReviewer:s.reviewer,config:{model_reasoning_effort:s.effort,sandbox_mode:s.sandbox,approval_policy:s.approvalPolicy,approvals_reviewer:s.reviewer}});
+      await this.client.request('thread/resume',{threadId:state.id,excludeTurns:false,model:s.model,sandbox:s.sandbox,approvalPolicy:s.approvalPolicy,approvalsReviewer:s.reviewer,config:{...this.toolConfig(state.cwd),model_reasoning_effort:s.effort,sandbox_mode:s.sandbox,approval_policy:s.approvalPolicy,approvals_reviewer:s.reviewer}});
       // Ordered request/response barrier: the resume usage notification is sent after its response.
       await this.client.request('thread/turns/list',{threadId:state.id,limit:1,sortDirection:'desc',itemsView:'summary'});
     }catch(error){if(!/no rollout|not materialized/i.test(String(error)))throw error;}
@@ -284,7 +296,7 @@ export class ChatService extends EventEmitter {
     if(this.syncedSettings.get(id)!==JSON.stringify(state.settings)) {
       const s=state.settings;
       try {
-        const result=await this.client.request('thread/resume',{threadId:id,excludeTurns:true,model:s.model,sandbox:s.sandbox,approvalPolicy:s.approvalPolicy,approvalsReviewer:s.reviewer,config:{model_reasoning_effort:s.effort,sandbox_mode:s.sandbox,approval_policy:s.approvalPolicy,approvals_reviewer:s.reviewer}});
+        const result=await this.client.request('thread/resume',{threadId:id,excludeTurns:true,model:s.model,sandbox:s.sandbox,approvalPolicy:s.approvalPolicy,approvalsReviewer:s.reviewer,config:{...this.toolConfig(state.cwd),model_reasoning_effort:s.effort,sandbox_mode:s.sandbox,approval_policy:s.approvalPolicy,approvals_reviewer:s.reviewer}});
         Object.assign(state.settings,restoredMode({sandbox:sandboxMode(result.sandbox),approvalPolicy:result.approvalPolicy,reviewer:result.approvalsReviewer})); state.sandboxPolicy=result.sandbox;
         this.syncedSettings.set(id,JSON.stringify(state.settings));
       } catch(error) {
@@ -305,6 +317,31 @@ export class ChatService extends EventEmitter {
     finally {state.starting=false;this.emit('changed');}
   }
 
+  /** 0.8.0: background terminals (experimental in codex 0.173.0): polled every 3 s while the chat runs or still has some. */
+  private terminalTimers = new Map<string, ReturnType<typeof setTimeout>>(); private terminalsUnsupported = false;
+  watchTerminals(id: string): void {
+    if (this.terminalsUnsupported || this.terminalTimers.has(id) || this.disposed) return;
+    const poll = async (): Promise<void> => {
+      this.terminalTimers.delete(id);
+      const state = this.chats.get(id); if (!state || this.disposed) return;
+      try {
+        const result = await this.client.request('thread/backgroundTerminals/list', { threadId: id, limit: 50 });
+        const terminals = result.data.map(item => ({ processId: item.processId, itemId: item.itemId, command: item.command }));
+        if (JSON.stringify(terminals) !== JSON.stringify(state.terminals ?? [])) { state.terminals = terminals; this.emit('changed'); }
+      } catch (error) {
+        // Only a Codex without this call turns the list off; any other error keeps the last list and tries again.
+        if (/method not found|unknown (method|variant)|-32601/i.test(error instanceof Error ? error.message : String(error))) { this.terminalsUnsupported = true; if (state.terminals?.length) { state.terminals = []; this.emit('changed'); } return; }
+      }
+      if (state.running || state.starting || state.terminals?.length) this.terminalTimers.set(id, setTimeout(() => { void poll(); }, 3000));
+    };
+    this.terminalTimers.set(id, setTimeout(() => { void poll(); }, 1000));
+  }
+  /** Stops one background command; the answer and the other tasks go on. */
+  async stopTerminal(id: string, processId: string): Promise<void> {
+    const state = this.chats.get(id); if (!state?.terminals?.some(item => item.processId === processId)) throw new Error('This task has already ended.');
+    await this.client.request('thread/backgroundTerminals/terminate', { threadId: id, processId });
+    state.terminals = state.terminals.filter(item => item.processId !== processId); this.emit('changed');
+  }
   async stop(id: string): Promise<void> {
     const state = this.chats.get(id);
     if (state) { state.queuePaused = true; this.emit('queueChanged'); this.emit('changed'); }
@@ -426,11 +463,15 @@ export class ChatService extends EventEmitter {
 
   answerElicitation(threadId: string, id: RequestId, action: 'accept' | 'decline' | 'cancel', raw?: unknown): void {
     const request = this.approvalRequests.get(id);
-    if (!request || request.method !== 'mcpServer/elicitation/request' || request.params.threadId !== threadId) throw new Error('This MCP request is no longer pending.');
-    const card = elicitationCard(id, request.params);
-    const content = action === 'accept' ? validateElicitation(card, raw) : null;
-    const response: McpServerElicitationRequestResponse = { action, content, _meta: null };
-    this.client.respond(id, response);
+    if (request?.method === 'item/tool/requestUserInput' && request.params.threadId === threadId) {
+      this.client.respond(id, questionAnswers(questionCard(id, request.params), raw, action !== 'accept'));
+    } else {
+      if (!request || request.method !== 'mcpServer/elicitation/request' || request.params.threadId !== threadId) throw new Error('This MCP request is no longer pending.');
+      const card = elicitationCard(id, request.params);
+      const content = action === 'accept' ? validateElicitation(card, raw) : null;
+      const response: McpServerElicitationRequestResponse = { action, content, _meta: null };
+      this.client.respond(id, response);
+    }
     this.approvalRequests.delete(id);
     const state = this.chats.get(threadId); if (state) state.elicitations = state.elicitations?.filter(card => card.id !== id);
     this.emit('changed');
@@ -442,7 +483,7 @@ export class ChatService extends EventEmitter {
   }
 
   async settle():Promise<void>{await Promise.allSettled([...this.lifecycleTasks]);}
-  dispose(): void { this.disposed = true; this.lifecycle?.abort(); this.client.dispose(); this.removeAllListeners(); }
+  dispose(): void { for (const timer of this.terminalTimers.values()) clearTimeout(timer); this.terminalTimers.clear(); this.disposed = true; this.lifecycle?.abort(); this.client.dispose(); this.removeAllListeners(); }
 
   private notification(event: ServerNotification): void {
     if (this.disposed) return;
@@ -496,6 +537,7 @@ export class ChatService extends EventEmitter {
     }
     const liveState='threadId' in event.params?this.chats.get(String(event.params.threadId)):undefined;
     if(liveState&&event.method==='turn/started')this.lifecycleTask(this.lifecycle?.started(liveState,event.params.turn.id),liveState);
+    if(liveState&&(event.method==='turn/started'||(event.method==='item/started'&&event.params.item.type==='commandExecution')))this.watchTerminals(liveState.id);
     if(liveState&&event.method==='thread/tokenUsage/updated')this.lifecycleTask(this.lifecycle?.usage(liveState,event.params),liveState);
     if (event.method === 'thread/tokenUsage/updated') this.emit('usage', event.params, this.finishedTurns.has(event.params.turnId) || !!this.chats.get(event.params.threadId)?.running);
     if(event.method==='thread/compacted') this.drain(event.params.threadId);
@@ -514,10 +556,10 @@ export class ChatService extends EventEmitter {
   private lifecycleTask(task:Promise<unknown>|undefined,state:ChatState):void {if(!task)return;this.lifecycleTasks.add(task);void task.catch(error=>{state.error=friendlyError(error).message;state.queuePaused=true;this.emit('notice',state.error);}).finally(()=>this.lifecycleTasks.delete(task));}
 
   private approval(request: ServerRequest): void {
-    if (request.method === 'mcpServer/elicitation/request') {
+    if (request.method === 'mcpServer/elicitation/request' || request.method === 'item/tool/requestUserInput') {
       this.approvalRequests.set(request.id, request);
       const state = this.chats.get(request.params.threadId); if (state) this.addApprovalCard(state, request);
-      this.emit('elicitation', elicitationCard(request.id, request.params)); this.emit('changed'); return;
+      this.emit('elicitation', request.method === 'item/tool/requestUserInput' ? questionCard(request.id, request.params) : elicitationCard(request.id, request.params)); this.emit('changed'); return;
     }
     if (request.method !== 'item/commandExecution/requestApproval' && request.method !== 'item/fileChange/requestApproval' && request.method !== 'item/permissions/requestApproval') {
       this.client.rejectRequest(request.id, `Xedoc cannot handle ${request.method}.`);
@@ -531,9 +573,9 @@ export class ChatService extends EventEmitter {
   }
 
   private addApprovalCard(state: ChatState, request: ServerRequest): void {
-    if (request.method === 'mcpServer/elicitation/request') {
+    if (request.method === 'mcpServer/elicitation/request' || request.method === 'item/tool/requestUserInput') {
       const cards = state.elicitations ??= [];
-      if (!cards.some(card => card.id === request.id)) cards.push(elicitationCard(request.id, request.params)); return;
+      if (!cards.some(card => card.id === request.id)) cards.push(request.method === 'item/tool/requestUserInput' ? questionCard(request.id, request.params) : elicitationCard(request.id, request.params)); return;
     }
     if (request.method === 'item/permissions/requestApproval') {
       if (!state.approvals.some(card => card.id === request.id)) state.approvals.push({ id: request.id, turnId: request.params.turnId, itemId: request.params.itemId, title: 'Allow additional permissions?', detail: [request.params.reason, `Working folder: ${request.params.cwd}`, JSON.stringify(request.params.permissions, null, 2)].filter(Boolean).join('\n\n'), canSession: true }); return;
@@ -552,6 +594,6 @@ export class ChatService extends EventEmitter {
   }
 
   private createState(thread: Thread, settings: ChatSettings, policy: ChatState['sandboxPolicy']): ChatState {
-    return { id: thread.id, title: thread.name || shortenTitle(thread.preview),firstMessage:thread.preview||undefined, cwd: thread.cwd, rows: [], settings, sandboxPolicy: policy, running: false, starting: false, approvals: [], disconnected: false };
+    return { id: thread.id, title: thread.name || shortenTitle(thread.preview),firstMessage:thread.preview||undefined, cwd: thread.cwd, rows: [], settings, sandboxPolicy: policy, running: false, starting: false, approvals: [], disconnected: false, ...(this.isGeneral(thread.cwd) ? { quick: true } : {}) };
   }
 }

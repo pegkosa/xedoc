@@ -17,6 +17,8 @@ import { slashQuery, chatCommand, commandDisabled } from '../src/chat/commands';
 import { memoryText } from '../src/chat/memoryText';
 import { pathInFolder } from '../src/chat/changedFiles';
 import { presentChat, stepLine, stepTitle, type ChatUiPreferences, type StepsView } from '../src/chat/presentation';
+import { agentCount, chatAgents, chatTasks, type ChatTask } from '../src/chat/tasks';
+import { messageTimeLabel } from '../src/ui/messageTime';
 import type { ApprovalCard } from '../src/chat/state';
 import type { ElicitationCard } from '../src/chat/elicitation';
 
@@ -153,10 +155,12 @@ function runCommand(command: string): void {
   api.postMessage({type:'slashCommand',command});input.focus();controls();
 }
 send.addEventListener('click', () => { if (!chatTools.editing && composerAction(state?.running === true, false) === 'stop') api.postMessage({ type: 'stop' }); else submit(); });
-const popups = new ChatPopups(element('chatPopup'), {model:element('modelEffort'),mode:element('mode'),add:element('addContext'),commands:element('commands'),context:element('contextRing'),steps:element('stepsView')},()=>state?{state,models,stepsView:currentSteps,...editorContext,...uiPolicy,skills}:undefined,(choice,value)=>{
+const popups = new ChatPopups(element('chatPopup'), {model:element('modelEffort'),mode:element('mode'),add:element('addContext'),commands:element('commands'),context:element('contextRing'),steps:element('stepsView'),tasks:element('tasksBadge'),agents:element('agentsBadge')},()=>state?{taskSince:Object.fromEntries(taskSince),now:Date.now(),state,models,stepsView:currentSteps,...editorContext,...uiPolicy,skills}:undefined,(choice,value)=>{
   if(choice==='model')api.postMessage({type:'selectModel',model:value});
   if(choice==='effort')api.postMessage({type:'selectEffort',effort:value});
   if(choice==='steps')api.postMessage({type:'selectStepsView',view:value});
+  if(choice==='task')showTask(value);
+  if(choice==='stopTask')api.postMessage({type:'stopTask',processId:value});
   if(choice==='mode')api.postMessage({type:'selectMode',mode:value});
   if(choice==='add')requestContext(value);
   if(choice==='command'){
@@ -178,7 +182,7 @@ input.addEventListener('keydown', event => {
     const edge = up ? !input.value.slice(0, input.selectionStart).includes('\n') : !input.value.slice(input.selectionEnd).includes('\n');
     if (edge && recallMessage(up ? 1 : -1)) { event.preventDefault(); return; }
   }
-  if (event.key === 'Tab' && event.shiftKey) { event.preventDefault(); if (!state?.running && !state?.disconnected) api.postMessage({ type: 'cycleMode' }); return; }
+  if (event.key === 'Tab' && event.shiftKey) { event.preventDefault(); if (!state?.running && !state?.disconnected && !state?.quick) api.postMessage({ type: 'cycleMode' }); return; }
   // Alt+Enter while Codex works (0.6.0 "B"): queue it as a new message instead of adding it to the running answer.
   if (event.key === 'Enter' && event.altKey && !event.shiftKey && !event.isComposing) { event.preventDefault(); submit(!chatTools.editing); return; }
   if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); submit(); }
@@ -234,7 +238,7 @@ let stickyRow:Element|undefined,stickyFrame=0;
 function updateStickyPrompt():void{
   const top=messages.getBoundingClientRect().top;let current:Element|undefined;
   for(const row of messages.querySelectorAll('.row.user')){if(row.getBoundingClientRect().bottom<=top+8)current=row;else break;}
-  if(current!==stickyRow){stickyRow=current;stickyPrompt.classList.remove('expanded');setAttr(stickyToggle,'aria-expanded','false');setText(stickyToggle,'Show more');setText(stickyText,current?.querySelector('.body')?.textContent?.trim()??'');}
+  if(current!==stickyRow){stickyRow=current;stickyPrompt.classList.remove('expanded');setAttr(stickyToggle,'aria-expanded','false');setText(stickyToggle,'Show more');setText(stickyText,messageText(current?.querySelector('.body')));}
   setHidden(stickyPrompt,!current);
   if(current)setHidden(stickyToggle,!stickyPrompt.classList.contains('expanded')&&stickyText.scrollHeight<=stickyText.clientHeight+1);
 }
@@ -279,6 +283,21 @@ function reconcile(parent:HTMLElement,nodes:HTMLElement[]):void{
   for(const node of nodes){if(node===cursor)cursor=cursor.nextSibling;else parent.insertBefore(node,cursor);}
   while(cursor){const next=cursor.nextSibling;parent.removeChild(cursor);cursor=next;}
 }
+/** 0.8.0: the time of a message, shown on hover at the right of its box (24-hour clock; the date for older days).
+ *  The first message of an answer has Codex's start time; a message added while Codex worked, the time Xedoc saw it. */
+const userSeen = new Map<string, number>();
+function messageTime(body: HTMLElement, row: ChatRow, state: ChatState): void {
+  if (!userSeen.has(row.id) && state.running && row.turnId === state.turnId) userSeen.set(row.id, Date.now());
+  const first = state.rows.find(item => item.kind === 'user' && item.turnId === row.turnId);
+  const started = (row.turnId ? state.turns?.[row.turnId]?.startedAt ?? 0 : 0) * 1000;
+  const ms = first?.id === row.id && started > Date.UTC(2020, 0, 1) ? started : userSeen.get(row.id) ?? (started > Date.UTC(2020, 0, 1) ? started : undefined);
+  let span = body.querySelector<HTMLElement>(':scope > .msg-time');
+  if (ms === undefined) { span?.remove(); return; }
+  if (!span) { span = document.createElement('span'); span.className = 'msg-time'; body.append(span); }
+  const label = messageTimeLabel(ms); setText(span, label.text); setAttr(span, 'title', label.full);
+}
+/** The text of a message box without its time. */
+function messageText(body: Element | null | undefined): string { return [...body?.childNodes ?? []].filter(node => !(node instanceof HTMLElement && node.classList.contains('msg-time'))).map(node => node.textContent ?? '').join('').trim(); }
 function rowNode(row: ChatRow, expandReasoning: boolean): { node: HTMLElement; body: HTMLElement; label: HTMLElement; text?: string } {
   const folded = row.kind === 'reasoning' || row.kind === 'tool';
   const node = document.createElement(folded ? 'details' : 'article');
@@ -294,6 +313,24 @@ function rowNode(row: ChatRow, expandReasoning: boolean): { node: HTMLElement; b
 
 /** 0.5.6: a live line while Codex works, so a long task never looks dead. Updates itself every second. */
 const workingSince = new Map<string, number>(); let workingTimer: number | undefined;
+/** 0.8.0: when each running task was first seen; a task that ran a minute or more sends a note when it ends. */
+const taskSince = new Map<string, number>(); const taskNames = new Map<string, string>();
+function trackTasks(next: ChatState, tasks: ChatTask[]): void {
+  const now = Date.now(); const live = new Set(tasks.map(task => task.id));
+  for (const task of tasks) { if (!taskSince.has(task.id)) taskSince.set(task.id, now); if (task.kind !== 'agent') taskNames.set(task.id, task.name); }
+  for (const [id, since] of taskSince) {
+    if (live.has(id)) continue;
+    const row = next.rows.find(item => item.id === id); const name = taskNames.get(id);
+    if (name && row && now - since >= 60_000) api.postMessage({ type: 'taskFinished', name, failed: row.status === 'failed' });
+    taskSince.delete(id); taskNames.delete(id);
+  }
+}
+function showTask(id: string): void {
+  const view = rows.get(id); if (!view) return;
+  if (view.node instanceof HTMLDetailsElement) view.node.open = true;
+  const group = view.node.closest('details.turn-steps'); if (group instanceof HTMLDetailsElement) group.open = true;
+  view.node.scrollIntoView({ block: 'center' }); view.node.classList.add('flash'); window.setTimeout(() => view.node.classList.remove('flash'), 1200);
+}
 /** Real states only: Starting / Thinking / Working (+ what) / Writing / Finalizing. */
 function workingState(next: ChatState): { word: string; detail?: string } {
   if (next.retrying !== undefined) return { word: 'Reconnecting…', ...(next.retrying ? { detail: `attempt ${next.retrying}` } : {}) };
@@ -301,20 +338,26 @@ function workingState(next: ChatState): { word: string; detail?: string } {
   const last = [...next.rows].reverse().find(row => row.turnId === next.turnId && row.kind !== 'user');
   if (!last) return { word: 'Thinking…' };
   if (last.kind === 'assistant') return { word: last.status === 'running' ? 'Writing…' : 'Finalizing…' };
-  if (last.kind === 'reasoning' || last.status !== 'running') return { word: 'Thinking…' };
+  // 0.8.0: "Thinking…" only while Codex reasons; after a finished step the activity is unknown, so a neutral word.
+  if (last.kind === 'reasoning') return { word: last.status === 'running' ? 'Thinking…' : 'Working…' };
+  if (last.status !== 'running') return { word: 'Working…' };
   const detail = last.title.startsWith('Agents · Wait') ? 'waiting for agents' : last.title.startsWith('Agents · Start') ? 'starting agents' : last.title.startsWith('Agents · ') ? 'working with agents' : last.title.startsWith('Command') ? 'running a command' : last.title.startsWith('File changes') ? 'editing files' : last.title.startsWith('Tool · ') ? `using ${last.title.slice(7).split(' / ')[0]}` : last.title.startsWith('Web search') ? 'searching the web' : undefined;
   return { word: 'Working…', ...(detail ? { detail } : {}) };
 }
 function elapsedLabel(ms: number): string { const seconds = Math.max(0, Math.floor(ms / 1000)); return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`; }
 function renderWorking(next: ChatState): void {
   // Running agents sit in the toolbar between the model chip and the mode.
-  const agents = next.running ? Object.values(next.agents ?? {}).filter(Boolean).length : 0; element('agentsBadge').hidden = !agents; element('agentsCount').textContent = String(agents); element('agentsBadge').querySelector('.agents-label')!.textContent = agents === 1 ? 'agent' : 'agents';
+  // 0.8.0: two pills left of the model chip: running commands and tools (tasks), and this answer's agents.
+  const tasks = chatTasks(next); trackTasks(next, [...tasks, ...chatAgents(next).filter(agent => agent.running)]);
+  element('tasksBadge').hidden = !tasks.length; element('tasksCount').textContent = String(tasks.length); element('tasksBadge').querySelector('.tasks-label')!.textContent = tasks.length === 1 ? 'task' : 'tasks';
+  const agentList = chatAgents(next), agents = agentCount(next); element('agentsBadge').hidden = !agentList.length; element('agentsCount').textContent = String(agents); element('agentsBadge').querySelector('.agents-label')!.textContent = agents === 1 ? 'agent' : 'agents'; element('agentsBadge').classList.toggle('idle', !agents);
   const line = element('working'); const show = !!(next.running || next.starting) && !next.disconnected && !next.approvals.length && !next.elicitations?.length;
   line.hidden = !show; if (!show) { if (workingTimer !== undefined) { window.clearInterval(workingTimer); workingTimer = undefined; } return; }
   const working = workingState(next); element('workingText').textContent = working.word; element('workingDetail').textContent = working.detail ? '· ' + working.detail : '';
   const key = next.turnId ?? 'starting'; const fromCodex = (next.turnId ? next.turns?.[next.turnId]?.startedAt ?? 0 : 0) * 1000;
   // Codex sends seconds since 1970; an impossible value (old or in the future) is never shown: use the time Xedoc first saw the answer.
   const started = fromCodex > Date.UTC(2020, 0, 1) && fromCodex <= Date.now() + 60000 ? fromCodex : workingSince.get(key) ?? Date.now(); workingSince.set(key, started);
+  setAttr(element('workingTime'), 'title', 'Time since this answer started');
   const tick = (): void => { element('workingTime').textContent = '· ' + elapsedLabel(Date.now() - started); };
   tick(); if (workingTimer !== undefined) window.clearInterval(workingTimer); workingTimer = window.setInterval(tick, 1000);
 }
@@ -351,13 +394,13 @@ function render(next: ChatState, expandReasoning: boolean, preferences: ChatUiPr
     let view = rows.get(row.id);
     if (!view) { view = rowNode(row, expandReasoning); rows.set(row.id, view); }
     if (view.status !== row.status) { view.status = row.status; view.node.dataset.status = row.status; }
-    const labelKey = `${row.kind}\u0001${row.status}\u0001${row.title}\u0001${row.step ? `${row.step.kind}\u0001${row.step.detail}\u0001${row.step.added ?? ''}\u0001${row.step.removed ?? ''}` : ''}\u0001${next.cwd}`;
+    const labelKey = `${row.kind}\u0001${row.status}\u0001${row.title}\u0001${row.step ? `${row.step.kind}\u0001${row.step.detail}\u0001${row.step.added ?? ''}\u0001${row.step.removed ?? ''}\u0001${row.step.result ?? ''}\u0001${row.step.durationMs ?? ''}` : ''}\u0001${next.cwd}`;
     if (view.labelKey !== labelKey) { view.labelKey = labelKey; view.label.replaceChildren();
     // 0.7.7: a step line - a dot, a bold kind and a detail (files, the command); the arrow shows on hover and when open.
     if (row.kind === 'tool' || row.kind === 'reasoning') { const line = stepLine(row, next.cwd); const mark = document.createElement('span'); mark.className = 'step-mark'; mark.setAttribute('aria-hidden', 'true');
       const title = document.createElement('span'); title.className = 'step-title'; title.dataset.kind = line.type; title.title = stepTitle(row); const kind = document.createElement('b'); kind.className = 'step-kind'; kind.textContent = line.kind; title.append(kind);
       const add = (className: string, text: string): void => { const span = document.createElement('span'); span.className = className; span.textContent = text; title.append(' ', span); };
-      if (line.detail) add('step-detail', line.detail); if (line.added !== undefined) { add('step-plus', `+${line.added}`); add('step-minus', `−${line.removed ?? 0}`); } if (line.failed) add('step-failed', 'failed');
+      if (line.detail) add('step-detail', line.detail); if (line.added !== undefined) { add('step-plus', `+${line.added}`); add('step-minus', `−${line.removed ?? 0}`); } if (line.failed) add('step-failed', 'failed'); if (line.result) add('step-result', line.result); if (line.time) add('step-time', line.time);
       const chevron = document.createElement('i'); chevron.className = 'codicon codicon-chevron-right step-chevron'; chevron.setAttribute('aria-hidden', 'true'); view.label.append(mark, title, chevron); }
     else view.label.textContent = row.kind === 'user' ? 'You' : row.kind === 'assistant' ? 'Xedoc' : row.title; }
     if (view.text !== row.text) {
@@ -383,6 +426,7 @@ function render(next: ChatState, expandReasoning: boolean, preferences: ChatUiPr
       else view.body.textContent = row.text;
       if (row.kind !== 'assistant') view.text = row.text;
     }
+    if (row.kind === 'user') messageTime(view.body, row, next);
     if (view.rowId !== row.id) { view.rowId = row.id; view.node.dataset.rowId = row.id; } const turn = row.turnId ?? ''; if (view.turnId !== turn) { view.turnId = turn; view.node.dataset.turnId = turn; } turnOf.set(view.node, turn);
     if (!view.decorated) { chatTools.decorate(row, view.node); view.decorated = row.kind !== 'user' || !!view.node.querySelector('.message-actions'); }
     return view.node;
@@ -413,7 +457,8 @@ function render(next: ChatState, expandReasoning: boolean, preferences: ChatUiPr
   reconcile(messages,complete);
   setHidden(element('hidden-history'), !preferences.clearAfter);
   currentSteps = preferences.stepsView ?? defaultStepsView;
-  setText(element('stepsLabel'),currentSteps==='detailed'?'Detailed':'Brief');setAttr(element('stepsIcon'),'class','codicon codicon-'+(currentSteps==='detailed'?'list-tree':'list-flat'));setAttr(element('stepsView'),'title','Steps view: '+(currentSteps==='detailed'?'Detailed':'Brief'));
+  const stepsName=currentSteps==='detailed'?'Detailed':'Brief';
+  setText(element('stepsLabel'),stepsName);setAttr(element('stepsIcon'),'class','codicon codicon-'+(currentSteps==='detailed'?'list-tree':'list-flat'));setAttr(element('stepsView'),'title','Steps view: '+stepsName);
   if (stickToBottom) messages.scrollTop = messages.scrollHeight;
   updateStickyPrompt();updateJumpLatest();
   setText(element('modelName'),next.settings.model||'Backend model');
@@ -424,7 +469,8 @@ function render(next: ChatState, expandReasoning: boolean, preferences: ChatUiPr
   setText(element('modeLabel'), modeInfo.label);
   setAttr(element('mode'), 'title', modeInfo.tooltip); setAttr(element('mode'), 'aria-label', modeInfo.label);
   setAttr(element('mode'), 'data-mode', mode ?? '');
-  setAttr(element('modeIcon'), 'class', `codicon codicon-${mode === 'write' ? 'edit' : mode === 'auto' ? 'zap' : mode === 'full-access' ? 'unlock' : 'shield'}`);
+  setHidden(element('mode'), !!next.quick); // 0.8.0: quick chats are always read-only: no mode button
+  setAttr(element('modeIcon'), 'class', `codicon codicon-${mode === 'write' ? 'edit' : mode === 'auto' ? 'xedoc-auto' : mode === 'full-access' ? 'unlock' : 'shield'}`);
   const context = contextInfo(next); const ring = element('contextRing');
   setText(element('contextPercent'), context.percent === null ? '—' : `${Math.round(context.percent)} %`);
   setAttr(ring, 'title', context.tooltip); setAttr(ring, 'aria-label', context.tooltip); setAttr(ring, 'data-warning', String((context.percent ?? 0) >= 80));
@@ -457,7 +503,7 @@ function renderApprovals(next: ChatState): void {
   }
   for (const card of next.elicitations ?? []) {
     const key = JSON.stringify(['elicitation', card.id]); active.add(key);
-    let node = cardViews.get(key); if (!node) { node = elicitationNode(card); cardViews.set(key, node); } nodes.push(node);
+    let node = cardViews.get(key); if (!node) { node = card.questions ? questionNode(card) : elicitationNode(card); cardViews.set(key, node); } nodes.push(node);
   }
   for (const key of cardViews.keys()) if (!active.has(key)) cardViews.delete(key);
   reconcile(element('approvals'),nodes);
@@ -480,6 +526,84 @@ function approvalNode(card: ApprovalCard): HTMLElement {
     }
     node.append(title, detail, actions); return node;
 }
+/** 0.8.0: Codex's own questions. Each choice is a row to click; "Other" takes the user's own words. */
+function questionNode(card: ElicitationCard): HTMLElement {
+  const node = document.createElement('section'); node.className = 'approval elicitation questions';
+  const title = document.createElement('h2'); title.textContent = (card.questions?.length ?? 0) > 1 ? 'Codex has questions' : 'Codex has a question';
+  const form = document.createElement('form'); form.className = 'question-list';
+  const read: (() => string)[] = [];
+  const send = document.createElement('button'); send.type = 'button'; send.className = 'primary'; send.textContent = 'Send answer'; send.disabled = true;
+  const update = (): void => { send.disabled = read.some(value => !value()); };
+  const enterSends = (event: KeyboardEvent): void => { if (event.key === 'Enter') { event.preventDefault(); if (!send.disabled) send.click(); } };
+  (card.questions ?? []).forEach((question, index) => {
+    const group = document.createElement('fieldset'); group.className = 'question';
+    const legend = document.createElement('legend'); legend.textContent = question.header || `Question ${index + 1}`;
+    const text = document.createElement('p'); text.className = 'question-text'; text.textContent = question.question;
+    group.append(legend, text);
+    const name = `q${index}`; let otherText: HTMLInputElement | undefined; let otherChoice: HTMLInputElement | undefined;
+    const choice = (label: string, description: string, other = false): HTMLInputElement => {
+      const row = document.createElement('label'); row.className = 'choice';
+      const radio = document.createElement('input'); radio.type = 'radio'; radio.name = name; radio.value = label;
+      const body = document.createElement('span'); body.className = 'choice-body';
+      const head = document.createElement('span'); head.className = 'choice-label'; head.textContent = label; body.append(head);
+      if (description) { const help = document.createElement('span'); help.className = 'choice-help'; help.textContent = description; body.append(help); }
+      if (other) { otherText = document.createElement('input'); otherText.type = question.secret ? 'password' : 'text'; otherText.className = 'choice-other'; otherText.placeholder = 'Write your answer'; otherText.setAttribute('aria-label', `${question.header || question.question}: your answer`); body.append(otherText); }
+      row.append(radio, body); group.append(row); return radio;
+    };
+    for (const option of question.options) choice(option.label, option.description);
+    if (!question.options.length) { // no choices: only a text box
+      otherText = document.createElement('input'); otherText.type = question.secret ? 'password' : 'text'; otherText.className = 'choice-other'; otherText.placeholder = 'Write your answer'; otherText.setAttribute('aria-label', `${question.header || question.question}: your answer`);
+      otherText.addEventListener('input', update); otherText.addEventListener('keydown', enterSends);
+      group.append(otherText); const text = otherText; read.push(() => text.value.trim()); form.append(group); return;
+    }
+    if (question.other) {
+      otherChoice = choice('Other', '', true);
+      otherText!.addEventListener('focus', () => { otherChoice!.checked = true; update(); });
+      otherText!.addEventListener('input', update);
+      otherText!.addEventListener('keydown', enterSends);
+    }
+    group.addEventListener('change', update);
+    read.push(() => { const picked = group.querySelector<HTMLInputElement>('input[type=radio]:checked'); if (!picked) return ''; return picked === otherChoice ? otherText!.value.trim() : picked.value; });
+    form.append(group);
+  });
+  const actions = document.createElement('div'); actions.className = 'approval-actions';
+  const skip = document.createElement('button'); skip.type = 'button'; skip.textContent = 'Skip'; skip.className = 'secondary'; skip.title = 'Let Codex continue without an answer';
+  const answer = (action: 'accept' | 'cancel'): void => {
+    const content: Record<string, string> = Object.create(null) as Record<string, string>;
+    (card.questions ?? []).forEach((question, index) => { content[question.id] = read[index]!(); });
+    for (const control of node.querySelectorAll<HTMLInputElement | HTMLButtonElement>('button, input')) control.disabled = true;
+    api.postMessage({ type: 'elicitation', id: card.id, action, content: action === 'accept' ? content : null });
+  };
+  send.addEventListener('click', () => { if (!read.some(value => !value())) answer('accept'); });
+  skip.addEventListener('click', () => answer('cancel'));
+  actions.append(send, skip); node.append(title, form, actions); return node;
+}
+/** 0.8.0: a list with boxes in an answer: ticking items shows a button that writes them into the message box. */
+function taskItemText(item: Element): string {
+  const copy = item.cloneNode(true) as Element; for (const nested of copy.querySelectorAll('ul, ol, input')) nested.remove();
+  return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+function updateTaskReply(row: HTMLElement): void {
+  const ticked = [...row.querySelectorAll<HTMLInputElement>('input.task-box:checked')].map(box => box.closest('li')).filter((item): item is HTMLLIElement => !!item);
+  let bar = row.querySelector<HTMLElement>(':scope .task-reply');
+  if (!ticked.length) { bar?.remove(); return; }
+  if (!bar) {
+    bar = document.createElement('div'); bar.className = 'task-reply';
+    const button = document.createElement('button'); button.type = 'button';
+    button.addEventListener('click', () => {
+      const items = [...row.querySelectorAll<HTMLInputElement>('input.task-box:checked')].map(box => box.closest('li')).filter((item): item is HTMLLIElement => !!item).map(taskItemText).filter(Boolean);
+      if (!items.length) return;
+      const text = items.map(item => `- [x] ${item}`).join('\n');
+      setInputText(input.value.trim() ? `${input.value.replace(/\s+$/, '')}\n${text}` : text); input.focus();
+    });
+    bar.append(button); row.append(bar);
+  }
+  bar.querySelector('button')!.textContent = ticked.length === 1 ? 'Reply with the ticked item' : `Reply with ${ticked.length} ticked items`;
+}
+document.addEventListener('change', event => {
+  const box = event.target instanceof HTMLInputElement && event.target.matches('input.task-box') ? event.target : undefined;
+  const row = box?.closest<HTMLElement>('.row'); if (row) updateTaskReply(row);
+});
 function elicitationNode(card: ElicitationCard): HTMLElement {
   const node = document.createElement('section'); node.className = 'approval elicitation';
   const title = document.createElement('h2'); title.textContent = `MCP request · ${card.server}`;

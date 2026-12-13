@@ -1,6 +1,7 @@
 import type { Model } from '../protocol/v2/Model';
 import type { UserInput } from '../protocol/v2/UserInput';
-import type { CostRates } from '../engine/usage';
+/** Relative model prices, only to pick a small model for titles (no money is shown). */
+export type CostRates = Record<string, { input: number; output: number }>;
 export const TITLES_USAGE_ID='xedoc:titles';
 export const TITLE_INSTRUCTION='Write a 3-6 word title for this request. Answer with the title only.';
 export function shortenTitle(text:string,limit=40):string {

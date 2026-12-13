@@ -70,7 +70,7 @@ test('UTC periods use Monday weeks, omit future samples, and split a turn crossi
   assert.equal(sum.week.totalTokens, 40);
   assert.equal(sum.month.totalTokens, 30);
   assert.equal(sum.all.totalTokens, 50);
-  assert.equal(store.summary({ now, threadId: 'absent' }).all.estimatedCost, 0);
+  assert.equal(store.summary({ now, threadId: 'absent' }).all.totalTokens, 0);
 });
 
 test('local calendar periods use host timezone boundaries across DST rather than fixed 24h days', async () => {
@@ -89,22 +89,6 @@ test('local calendar periods use host timezone boundaries across DST rather than
   } finally { if (previousTZ === undefined) delete process.env.TZ; else process.env.TZ = previousTZ; }
 });
 
-test('costs use explicit model prices with cached/reasoning subsets counted once; unknown/incomplete prices stay unavailable', async () => {
-  const store = new UsageStore(new MemoryStorage());
-  await store.beginTurn('chat', 'one', { baseline: emptyTokenUsage(), model: 'model-a' });
-  await store.record(event('one', counters(1000, 200, 500, 100, 100)), { source: 'live', at: now });
-  const rates = { 'model-a': { input: 2, cachedInput: 0.5, cacheWriteInput: 3, output: 10 }, 'model-b': { input: 5, output: 20 } };
-  assert.equal(store.summary({ now, rates }).all.estimatedCost, 0.00335);
-  assert.equal(store.summary({ now, rates: { 'model-a': { input: 2, output: 10 } } }).all.estimatedCost, null);
-  await store.record(event('one', counters(1100, 210, 500, 100, 100)), { source: 'live', model: 'model-b', at: now });
-  assert.equal(store.summary({ now, rates }).all.estimatedCost, 0.00405);
-  await store.beginTurn('unknown', 'two', { baseline: emptyTokenUsage() });
-  await store.record(event('two', counters(10, 0), 'unknown'), { source: 'live', at: now });
-  const sum = store.summary({ now, rates }).all;
-  assert.equal(sum.estimatedCost, null); assert.equal(sum.pricedTokens, 1310); assert.equal(sum.unpricedTokens, 10);
-  assert.equal(store.summary({ now, rates: { 'model-a': { input: -1, cachedInput: 1, cacheWriteInput: 1, output: 1 } } }).all.estimatedCost, null);
-});
-
 test('daily/weekly optional warnings default off and never modify counters', async () => {
   const store = new UsageStore(new MemoryStorage());
   await store.beginTurn('chat', 'one', { baseline: emptyTokenUsage() });
@@ -116,13 +100,12 @@ test('daily/weekly optional warnings default off and never modify counters', asy
   assert.equal(store.summary({ now }).all.totalTokens, 60);
 });
 
-test('incomplete provider breakdowns keep total tokens without presenting a zero cost estimate', async () => {
+test('incomplete provider breakdowns keep total tokens', async () => {
   const store = new UsageStore(new MemoryStorage());
   await store.beginTurn('chat', 'one', { baseline: emptyTokenUsage(), model: 'model' });
   await store.record(event('one', { ...emptyTokenUsage(), totalTokens: 100 }), { source: 'live', at: now });
-  const summary = store.summary({ now, rates: { model: { input: 1, output: 1 } } });
+  const summary = store.summary({ now });
   assert.equal(summary.today.totalTokens, 100);
-  assert.equal(summary.today.estimatedCost, null);
 });
 
 test('failed persistence is retryable without counting twice; invalid data is never silently overwritten', async () => {
@@ -162,3 +145,4 @@ test('P8: a chat\'s recorded tokens are cached, equal the summary, and follow ev
   assert.equal(store.threadTokens('chat', after), 330);
   assert.equal(store.threadTokens('chat', after), store.summary({ threadId: 'chat', now: after }).all.totalTokens);
 });
+

@@ -206,6 +206,14 @@
       "category": "Xedoc"
     },
     {
+      "id": "command:xedoc.newQuickChat",
+      "kind": "command",
+      "command": "xedoc.newQuickChat",
+      "title": "New Quick Chat (no folder)",
+      "icon": "$(comment-discussion)",
+      "category": "Xedoc"
+    },
+    {
       "id": "command:xedoc.openChat",
       "kind": "command",
       "command": "xedoc.openChat",
@@ -984,12 +992,6 @@
       "label": "<item>"
     },
     {
-      "id": "native:statusbar:xedoc.chats.focus",
-      "kind": "native",
-      "surface": "Status bar",
-      "label": "Xedoc running chats"
-    },
-    {
       "id": "setting:xedoc.autoMemory:false",
       "kind": "setting",
       "key": "xedoc.autoMemory",
@@ -1094,699 +1096,6 @@
       "case": {
         "name": "valid",
         "fixture": "codexPath",
-        "valid": true
-      }
-    },
-    {
-      "id": "setting:xedoc.costRates:cachedInput below minimum",
-      "kind": "setting",
-      "key": "xedoc.costRates",
-      "schema": {
-        "type": "object",
-        "default": {},
-        "additionalProperties": {
-          "type": "object",
-          "required": [
-            "input",
-            "output"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "input": {
-              "type": "number",
-              "minimum": 0
-            },
-            "output": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cachedInput": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cacheWriteInput": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        },
-        "description": "Optional estimated prices per million tokens, keyed by exact model id. Each rate has input/output and optional cachedInput/cacheWriteInput rates in the same currency. Empty disables estimates; these are local estimates, not bills."
-      },
-      "case": {
-        "name": "cachedInput below minimum",
-        "value": {
-          "balanced": {
-            "input": 1,
-            "output": 2,
-            "cachedInput": -1
-          }
-        },
-        "valid": false
-      }
-    },
-    {
-      "id": "setting:xedoc.costRates:cachedInput minimum",
-      "kind": "setting",
-      "key": "xedoc.costRates",
-      "schema": {
-        "type": "object",
-        "default": {},
-        "additionalProperties": {
-          "type": "object",
-          "required": [
-            "input",
-            "output"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "input": {
-              "type": "number",
-              "minimum": 0
-            },
-            "output": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cachedInput": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cacheWriteInput": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        },
-        "description": "Optional estimated prices per million tokens, keyed by exact model id. Each rate has input/output and optional cachedInput/cacheWriteInput rates in the same currency. Empty disables estimates; these are local estimates, not bills."
-      },
-      "case": {
-        "name": "cachedInput minimum",
-        "value": {
-          "balanced": {
-            "input": 1,
-            "output": 2,
-            "cachedInput": 0
-          }
-        },
-        "valid": true
-      }
-    },
-    {
-      "id": "setting:xedoc.costRates:cachedInput nonnumeric",
-      "kind": "setting",
-      "key": "xedoc.costRates",
-      "schema": {
-        "type": "object",
-        "default": {},
-        "additionalProperties": {
-          "type": "object",
-          "required": [
-            "input",
-            "output"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "input": {
-              "type": "number",
-              "minimum": 0
-            },
-            "output": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cachedInput": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cacheWriteInput": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        },
-        "description": "Optional estimated prices per million tokens, keyed by exact model id. Each rate has input/output and optional cachedInput/cacheWriteInput rates in the same currency. Empty disables estimates; these are local estimates, not bills."
-      },
-      "case": {
-        "name": "cachedInput nonnumeric",
-        "value": {
-          "balanced": {
-            "input": 1,
-            "output": 2,
-            "cachedInput": "invalid"
-          }
-        },
-        "valid": false
-      }
-    },
-    {
-      "id": "setting:xedoc.costRates:cacheWriteInput below minimum",
-      "kind": "setting",
-      "key": "xedoc.costRates",
-      "schema": {
-        "type": "object",
-        "default": {},
-        "additionalProperties": {
-          "type": "object",
-          "required": [
-            "input",
-            "output"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "input": {
-              "type": "number",
-              "minimum": 0
-            },
-            "output": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cachedInput": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cacheWriteInput": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        },
-        "description": "Optional estimated prices per million tokens, keyed by exact model id. Each rate has input/output and optional cachedInput/cacheWriteInput rates in the same currency. Empty disables estimates; these are local estimates, not bills."
-      },
-      "case": {
-        "name": "cacheWriteInput below minimum",
-        "value": {
-          "balanced": {
-            "input": 1,
-            "output": 2,
-            "cacheWriteInput": -1
-          }
-        },
-        "valid": false
-      }
-    },
-    {
-      "id": "setting:xedoc.costRates:cacheWriteInput minimum",
-      "kind": "setting",
-      "key": "xedoc.costRates",
-      "schema": {
-        "type": "object",
-        "default": {},
-        "additionalProperties": {
-          "type": "object",
-          "required": [
-            "input",
-            "output"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "input": {
-              "type": "number",
-              "minimum": 0
-            },
-            "output": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cachedInput": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cacheWriteInput": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        },
-        "description": "Optional estimated prices per million tokens, keyed by exact model id. Each rate has input/output and optional cachedInput/cacheWriteInput rates in the same currency. Empty disables estimates; these are local estimates, not bills."
-      },
-      "case": {
-        "name": "cacheWriteInput minimum",
-        "value": {
-          "balanced": {
-            "input": 1,
-            "output": 2,
-            "cacheWriteInput": 0
-          }
-        },
-        "valid": true
-      }
-    },
-    {
-      "id": "setting:xedoc.costRates:cacheWriteInput nonnumeric",
-      "kind": "setting",
-      "key": "xedoc.costRates",
-      "schema": {
-        "type": "object",
-        "default": {},
-        "additionalProperties": {
-          "type": "object",
-          "required": [
-            "input",
-            "output"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "input": {
-              "type": "number",
-              "minimum": 0
-            },
-            "output": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cachedInput": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cacheWriteInput": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        },
-        "description": "Optional estimated prices per million tokens, keyed by exact model id. Each rate has input/output and optional cachedInput/cacheWriteInput rates in the same currency. Empty disables estimates; these are local estimates, not bills."
-      },
-      "case": {
-        "name": "cacheWriteInput nonnumeric",
-        "value": {
-          "balanced": {
-            "input": 1,
-            "output": 2,
-            "cacheWriteInput": "invalid"
-          }
-        },
-        "valid": false
-      }
-    },
-    {
-      "id": "setting:xedoc.costRates:empty",
-      "kind": "setting",
-      "key": "xedoc.costRates",
-      "schema": {
-        "type": "object",
-        "default": {},
-        "additionalProperties": {
-          "type": "object",
-          "required": [
-            "input",
-            "output"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "input": {
-              "type": "number",
-              "minimum": 0
-            },
-            "output": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cachedInput": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cacheWriteInput": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        },
-        "description": "Optional estimated prices per million tokens, keyed by exact model id. Each rate has input/output and optional cachedInput/cacheWriteInput rates in the same currency. Empty disables estimates; these are local estimates, not bills."
-      },
-      "case": {
-        "name": "empty",
-        "value": {},
-        "valid": true
-      }
-    },
-    {
-      "id": "setting:xedoc.costRates:input below minimum",
-      "kind": "setting",
-      "key": "xedoc.costRates",
-      "schema": {
-        "type": "object",
-        "default": {},
-        "additionalProperties": {
-          "type": "object",
-          "required": [
-            "input",
-            "output"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "input": {
-              "type": "number",
-              "minimum": 0
-            },
-            "output": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cachedInput": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cacheWriteInput": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        },
-        "description": "Optional estimated prices per million tokens, keyed by exact model id. Each rate has input/output and optional cachedInput/cacheWriteInput rates in the same currency. Empty disables estimates; these are local estimates, not bills."
-      },
-      "case": {
-        "name": "input below minimum",
-        "value": {
-          "balanced": {
-            "input": -1,
-            "output": 2
-          }
-        },
-        "valid": false
-      }
-    },
-    {
-      "id": "setting:xedoc.costRates:input minimum",
-      "kind": "setting",
-      "key": "xedoc.costRates",
-      "schema": {
-        "type": "object",
-        "default": {},
-        "additionalProperties": {
-          "type": "object",
-          "required": [
-            "input",
-            "output"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "input": {
-              "type": "number",
-              "minimum": 0
-            },
-            "output": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cachedInput": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cacheWriteInput": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        },
-        "description": "Optional estimated prices per million tokens, keyed by exact model id. Each rate has input/output and optional cachedInput/cacheWriteInput rates in the same currency. Empty disables estimates; these are local estimates, not bills."
-      },
-      "case": {
-        "name": "input minimum",
-        "value": {
-          "balanced": {
-            "input": 0,
-            "output": 2
-          }
-        },
-        "valid": true
-      }
-    },
-    {
-      "id": "setting:xedoc.costRates:input nonnumeric",
-      "kind": "setting",
-      "key": "xedoc.costRates",
-      "schema": {
-        "type": "object",
-        "default": {},
-        "additionalProperties": {
-          "type": "object",
-          "required": [
-            "input",
-            "output"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "input": {
-              "type": "number",
-              "minimum": 0
-            },
-            "output": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cachedInput": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cacheWriteInput": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        },
-        "description": "Optional estimated prices per million tokens, keyed by exact model id. Each rate has input/output and optional cachedInput/cacheWriteInput rates in the same currency. Empty disables estimates; these are local estimates, not bills."
-      },
-      "case": {
-        "name": "input nonnumeric",
-        "value": {
-          "balanced": {
-            "input": "invalid",
-            "output": 2
-          }
-        },
-        "valid": false
-      }
-    },
-    {
-      "id": "setting:xedoc.costRates:invalid",
-      "kind": "setting",
-      "key": "xedoc.costRates",
-      "schema": {
-        "type": "object",
-        "default": {},
-        "additionalProperties": {
-          "type": "object",
-          "required": [
-            "input",
-            "output"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "input": {
-              "type": "number",
-              "minimum": 0
-            },
-            "output": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cachedInput": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cacheWriteInput": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        },
-        "description": "Optional estimated prices per million tokens, keyed by exact model id. Each rate has input/output and optional cachedInput/cacheWriteInput rates in the same currency. Empty disables estimates; these are local estimates, not bills."
-      },
-      "case": {
-        "name": "invalid",
-        "value": {
-          "balanced": {
-            "input": -1,
-            "output": 2
-          }
-        },
-        "valid": false
-      }
-    },
-    {
-      "id": "setting:xedoc.costRates:output below minimum",
-      "kind": "setting",
-      "key": "xedoc.costRates",
-      "schema": {
-        "type": "object",
-        "default": {},
-        "additionalProperties": {
-          "type": "object",
-          "required": [
-            "input",
-            "output"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "input": {
-              "type": "number",
-              "minimum": 0
-            },
-            "output": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cachedInput": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cacheWriteInput": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        },
-        "description": "Optional estimated prices per million tokens, keyed by exact model id. Each rate has input/output and optional cachedInput/cacheWriteInput rates in the same currency. Empty disables estimates; these are local estimates, not bills."
-      },
-      "case": {
-        "name": "output below minimum",
-        "value": {
-          "balanced": {
-            "input": 1,
-            "output": -1
-          }
-        },
-        "valid": false
-      }
-    },
-    {
-      "id": "setting:xedoc.costRates:output minimum",
-      "kind": "setting",
-      "key": "xedoc.costRates",
-      "schema": {
-        "type": "object",
-        "default": {},
-        "additionalProperties": {
-          "type": "object",
-          "required": [
-            "input",
-            "output"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "input": {
-              "type": "number",
-              "minimum": 0
-            },
-            "output": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cachedInput": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cacheWriteInput": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        },
-        "description": "Optional estimated prices per million tokens, keyed by exact model id. Each rate has input/output and optional cachedInput/cacheWriteInput rates in the same currency. Empty disables estimates; these are local estimates, not bills."
-      },
-      "case": {
-        "name": "output minimum",
-        "value": {
-          "balanced": {
-            "input": 1,
-            "output": 0
-          }
-        },
-        "valid": true
-      }
-    },
-    {
-      "id": "setting:xedoc.costRates:output nonnumeric",
-      "kind": "setting",
-      "key": "xedoc.costRates",
-      "schema": {
-        "type": "object",
-        "default": {},
-        "additionalProperties": {
-          "type": "object",
-          "required": [
-            "input",
-            "output"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "input": {
-              "type": "number",
-              "minimum": 0
-            },
-            "output": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cachedInput": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cacheWriteInput": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        },
-        "description": "Optional estimated prices per million tokens, keyed by exact model id. Each rate has input/output and optional cachedInput/cacheWriteInput rates in the same currency. Empty disables estimates; these are local estimates, not bills."
-      },
-      "case": {
-        "name": "output nonnumeric",
-        "value": {
-          "balanced": {
-            "input": 1,
-            "output": "invalid"
-          }
-        },
-        "valid": false
-      }
-    },
-    {
-      "id": "setting:xedoc.costRates:valid",
-      "kind": "setting",
-      "key": "xedoc.costRates",
-      "schema": {
-        "type": "object",
-        "default": {},
-        "additionalProperties": {
-          "type": "object",
-          "required": [
-            "input",
-            "output"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "input": {
-              "type": "number",
-              "minimum": 0
-            },
-            "output": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cachedInput": {
-              "type": "number",
-              "minimum": 0
-            },
-            "cacheWriteInput": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        },
-        "description": "Optional estimated prices per million tokens, keyed by exact model id. Each rate has input/output and optional cachedInput/cacheWriteInput rates in the same currency. Empty disables estimates; these are local estimates, not bills."
-      },
-      "case": {
-        "name": "valid",
-        "value": {
-          "balanced": {
-            "input": 1,
-            "output": 2,
-            "cachedInput": 0,
-            "cacheWriteInput": 3
-          }
-        },
         "valid": true
       }
     },
@@ -5193,7 +4502,7 @@
       "tag": "button"
     },
     {
-      "id": "source:src/ui/chatContent.ts:2:10:button:21#id=mode",
+      "id": "source:src/ui/chatContent.ts:2:10:button:21#id=tasksBadge",
       "kind": "rendered",
       "site": "source:src/ui/chatContent.ts:2:10:button:21",
       "tag": "button",
@@ -5206,9 +4515,35 @@
       "tag": "button"
     },
     {
-      "id": "source:src/ui/chatContent.ts:2:10:button:22#id=send",
+      "id": "source:src/ui/chatContent.ts:2:10:button:22#id=agentsBadge",
       "kind": "rendered",
       "site": "source:src/ui/chatContent.ts:2:10:button:22",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/chatContent.ts:2:10:button:23",
+      "kind": "element",
+      "source": "src/ui/chatContent.ts:2",
+      "tag": "button"
+    },
+    {
+      "id": "source:src/ui/chatContent.ts:2:10:button:23#id=mode",
+      "kind": "rendered",
+      "site": "source:src/ui/chatContent.ts:2:10:button:23",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/chatContent.ts:2:10:button:24",
+      "kind": "element",
+      "source": "src/ui/chatContent.ts:2",
+      "tag": "button"
+    },
+    {
+      "id": "source:src/ui/chatContent.ts:2:10:button:24#id=send",
+      "kind": "rendered",
+      "site": "source:src/ui/chatContent.ts:2:10:button:24",
       "tag": "button",
       "attributes": {}
     },
@@ -5320,15 +4655,15 @@
       "attributes": {}
     },
     {
-      "id": "source:src/ui/chatPopups.ts:14:128:button:0",
+      "id": "source:src/ui/chatPopups.ts:15:128:button:0",
       "kind": "element",
-      "source": "src/ui/chatPopups.ts:14",
+      "source": "src/ui/chatPopups.ts:15",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/chatPopups.ts:14:128:button:0#data-popup-choice=mode&data-value=auto",
+      "id": "source:src/ui/chatPopups.ts:15:128:button:0#data-popup-choice=mode&data-value=auto",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:14:128:button:0",
+      "site": "source:src/ui/chatPopups.ts:15:128:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "mode",
@@ -5336,9 +4671,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:14:128:button:0#data-popup-choice=mode&data-value=full-access",
+      "id": "source:src/ui/chatPopups.ts:15:128:button:0#data-popup-choice=mode&data-value=full-access",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:14:128:button:0",
+      "site": "source:src/ui/chatPopups.ts:15:128:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "mode",
@@ -5346,9 +4681,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:14:128:button:0#data-popup-choice=mode&data-value=read-only",
+      "id": "source:src/ui/chatPopups.ts:15:128:button:0#data-popup-choice=mode&data-value=read-only",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:14:128:button:0",
+      "site": "source:src/ui/chatPopups.ts:15:128:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "mode",
@@ -5356,9 +4691,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:14:128:button:0#data-popup-choice=mode&data-value=write",
+      "id": "source:src/ui/chatPopups.ts:15:128:button:0#data-popup-choice=mode&data-value=write",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:14:128:button:0",
+      "site": "source:src/ui/chatPopups.ts:15:128:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "mode",
@@ -5366,9 +4701,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:14:128:button:0#data-popup-choice=model&data-value=balanced",
+      "id": "source:src/ui/chatPopups.ts:15:128:button:0#data-popup-choice=model&data-value=balanced",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:14:128:button:0",
+      "site": "source:src/ui/chatPopups.ts:15:128:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "model",
@@ -5376,9 +4711,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:14:128:button:0#data-popup-choice=model&data-value=fake-model",
+      "id": "source:src/ui/chatPopups.ts:15:128:button:0#data-popup-choice=model&data-value=fake-model",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:14:128:button:0",
+      "site": "source:src/ui/chatPopups.ts:15:128:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "model",
@@ -5386,9 +4721,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:14:128:button:0#data-popup-choice=model&data-value=xhigh-only",
+      "id": "source:src/ui/chatPopups.ts:15:128:button:0#data-popup-choice=model&data-value=xhigh-only",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:14:128:button:0",
+      "site": "source:src/ui/chatPopups.ts:15:128:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "model",
@@ -5396,9 +4731,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:14:128:button:0#data-popup-choice=steps&data-value=brief",
+      "id": "source:src/ui/chatPopups.ts:15:128:button:0#data-popup-choice=steps&data-value=brief",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:14:128:button:0",
+      "site": "source:src/ui/chatPopups.ts:15:128:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "steps",
@@ -5406,9 +4741,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:14:128:button:0#data-popup-choice=steps&data-value=detailed",
+      "id": "source:src/ui/chatPopups.ts:15:128:button:0#data-popup-choice=steps&data-value=detailed",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:14:128:button:0",
+      "site": "source:src/ui/chatPopups.ts:15:128:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "steps",
@@ -5416,22 +4751,22 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:18:107:factory:0",
+      "id": "source:src/ui/chatPopups.ts:19:107:factory:0",
       "kind": "factoryCall",
-      "source": "src/ui/chatPopups.ts:18",
+      "source": "src/ui/chatPopups.ts:19",
       "tag": "factory",
       "factory": "item"
     },
     {
-      "id": "source:src/ui/chatPopups.ts:18:424:button:0",
+      "id": "source:src/ui/chatPopups.ts:19:424:button:0",
       "kind": "element",
-      "source": "src/ui/chatPopups.ts:18",
+      "source": "src/ui/chatPopups.ts:19",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/chatPopups.ts:18:424:button:0#data-popup-choice=effort&data-value=high&model=balanced",
+      "id": "source:src/ui/chatPopups.ts:19:424:button:0#data-popup-choice=effort&data-value=high&model=balanced",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:18:424:button:0",
+      "site": "source:src/ui/chatPopups.ts:19:424:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "effort",
@@ -5439,9 +4774,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:18:424:button:0#data-popup-choice=effort&data-value=high&model=xhigh-only",
+      "id": "source:src/ui/chatPopups.ts:19:424:button:0#data-popup-choice=effort&data-value=high&model=xhigh-only",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:18:424:button:0",
+      "site": "source:src/ui/chatPopups.ts:19:424:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "effort",
@@ -5449,9 +4784,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:18:424:button:0#data-popup-choice=effort&data-value=low&model=balanced",
+      "id": "source:src/ui/chatPopups.ts:19:424:button:0#data-popup-choice=effort&data-value=low&model=balanced",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:18:424:button:0",
+      "site": "source:src/ui/chatPopups.ts:19:424:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "effort",
@@ -5459,9 +4794,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:18:424:button:0#data-popup-choice=effort&data-value=low&model=fake-model",
+      "id": "source:src/ui/chatPopups.ts:19:424:button:0#data-popup-choice=effort&data-value=low&model=fake-model",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:18:424:button:0",
+      "site": "source:src/ui/chatPopups.ts:19:424:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "effort",
@@ -5469,9 +4804,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:18:424:button:0#data-popup-choice=effort&data-value=medium&model=balanced",
+      "id": "source:src/ui/chatPopups.ts:19:424:button:0#data-popup-choice=effort&data-value=medium&model=balanced",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:18:424:button:0",
+      "site": "source:src/ui/chatPopups.ts:19:424:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "effort",
@@ -5479,9 +4814,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:18:424:button:0#data-popup-choice=effort&data-value=xhigh&model=balanced",
+      "id": "source:src/ui/chatPopups.ts:19:424:button:0#data-popup-choice=effort&data-value=xhigh&model=balanced",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:18:424:button:0",
+      "site": "source:src/ui/chatPopups.ts:19:424:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "effort",
@@ -5489,9 +4824,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:18:424:button:0#data-popup-choice=effort&data-value=xhigh&model=xhigh-only",
+      "id": "source:src/ui/chatPopups.ts:19:424:button:0#data-popup-choice=effort&data-value=xhigh&model=xhigh-only",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:18:424:button:0",
+      "site": "source:src/ui/chatPopups.ts:19:424:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "effort",
@@ -5499,22 +4834,74 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:20:245:factory:0",
+      "id": "source:src/ui/chatPopups.ts:26:31:button:0",
+      "kind": "element",
+      "source": "src/ui/chatPopups.ts:26",
+      "tag": "button"
+    },
+    {
+      "id": "source:src/ui/chatPopups.ts:26:31:button:0#data-popup-choice=task&data-value=turn-63/long",
+      "kind": "rendered",
+      "site": "source:src/ui/chatPopups.ts:26:31:button:0",
+      "tag": "button",
+      "attributes": {
+        "data-popup-choice": "task",
+        "data-value": "turn-63/long"
+      }
+    },
+    {
+      "id": "source:src/ui/chatPopups.ts:26:31:button:0#data-popup-choice=task&data-value=turn-64/bg",
+      "kind": "rendered",
+      "site": "source:src/ui/chatPopups.ts:26:31:button:0",
+      "tag": "button",
+      "attributes": {
+        "data-popup-choice": "task",
+        "data-value": "turn-64/bg"
+      }
+    },
+    {
+      "id": "source:src/ui/chatPopups.ts:26:31:button:0#data-popup-choice=task&data-value=turn-65/spawn-2",
+      "kind": "rendered",
+      "site": "source:src/ui/chatPopups.ts:26:31:button:0",
+      "tag": "button",
+      "attributes": {
+        "data-popup-choice": "task",
+        "data-value": "turn-65/spawn-2"
+      }
+    },
+    {
+      "id": "source:src/ui/chatPopups.ts:26:664:button:0",
+      "kind": "element",
+      "source": "src/ui/chatPopups.ts:26",
+      "tag": "button"
+    },
+    {
+      "id": "source:src/ui/chatPopups.ts:26:664:button:0#data-popup-choice=stopTask&data-value=7",
+      "kind": "rendered",
+      "site": "source:src/ui/chatPopups.ts:26:664:button:0",
+      "tag": "button",
+      "attributes": {
+        "data-popup-choice": "stopTask",
+        "data-value": "7"
+      }
+    },
+    {
+      "id": "source:src/ui/chatPopups.ts:32:245:factory:0",
       "kind": "factoryCall",
-      "source": "src/ui/chatPopups.ts:20",
+      "source": "src/ui/chatPopups.ts:32",
       "tag": "factory",
       "factory": "item"
     },
     {
-      "id": "source:src/ui/chatPopups.ts:21:128:button:0",
+      "id": "source:src/ui/chatPopups.ts:33:128:button:0",
       "kind": "element",
-      "source": "src/ui/chatPopups.ts:21",
+      "source": "src/ui/chatPopups.ts:33",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/chatPopups.ts:21:128:button:0#data-popup-choice=command&data-value=compact",
+      "id": "source:src/ui/chatPopups.ts:33:128:button:0#data-popup-choice=command&data-value=compact",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:21:128:button:0",
+      "site": "source:src/ui/chatPopups.ts:33:128:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "command",
@@ -5522,22 +4909,22 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:24:288:factory:0",
+      "id": "source:src/ui/chatPopups.ts:36:288:factory:0",
       "kind": "factoryCall",
-      "source": "src/ui/chatPopups.ts:24",
+      "source": "src/ui/chatPopups.ts:36",
       "tag": "factory",
       "factory": "item"
     },
     {
-      "id": "source:src/ui/chatPopups.ts:30:39:button:0",
+      "id": "source:src/ui/chatPopups.ts:42:39:button:0",
       "kind": "element",
-      "source": "src/ui/chatPopups.ts:30",
+      "source": "src/ui/chatPopups.ts:42",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/chatPopups.ts:30:39:button:0#data-popup-choice=add&data-value=attachFile",
+      "id": "source:src/ui/chatPopups.ts:42:39:button:0#data-popup-choice=add&data-value=attachFile",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:30:39:button:0",
+      "site": "source:src/ui/chatPopups.ts:42:39:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "add",
@@ -5545,9 +4932,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:30:39:button:0#data-popup-choice=add&data-value=attachImage",
+      "id": "source:src/ui/chatPopups.ts:42:39:button:0#data-popup-choice=add&data-value=attachImage",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:30:39:button:0",
+      "site": "source:src/ui/chatPopups.ts:42:39:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "add",
@@ -5555,9 +4942,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:30:39:button:0#data-popup-choice=add&data-value=currentFile",
+      "id": "source:src/ui/chatPopups.ts:42:39:button:0#data-popup-choice=add&data-value=currentFile",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:30:39:button:0",
+      "site": "source:src/ui/chatPopups.ts:42:39:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "add",
@@ -5565,9 +4952,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:30:39:button:0#data-popup-choice=add&data-value=mentionFile",
+      "id": "source:src/ui/chatPopups.ts:42:39:button:0#data-popup-choice=add&data-value=mentionFile",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:30:39:button:0",
+      "site": "source:src/ui/chatPopups.ts:42:39:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "add",
@@ -5575,9 +4962,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:30:39:button:0#data-popup-choice=add&data-value=mentionFolder",
+      "id": "source:src/ui/chatPopups.ts:42:39:button:0#data-popup-choice=add&data-value=mentionFolder",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:30:39:button:0",
+      "site": "source:src/ui/chatPopups.ts:42:39:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "add",
@@ -5585,9 +4972,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:30:39:button:0#data-popup-choice=add&data-value=selection",
+      "id": "source:src/ui/chatPopups.ts:42:39:button:0#data-popup-choice=add&data-value=selection",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:30:39:button:0",
+      "site": "source:src/ui/chatPopups.ts:42:39:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "add",
@@ -5595,22 +4982,22 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:33:10:input:0",
+      "id": "source:src/ui/chatPopups.ts:45:10:input:0",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:33:10:input:0",
+      "site": "source:src/ui/chatPopups.ts:45:10:input:0",
       "tag": "input",
       "attributes": {}
     },
     {
-      "id": "source:src/ui/chatPopups.ts:36:12:button:0",
+      "id": "source:src/ui/chatPopups.ts:48:12:button:0",
       "kind": "element",
-      "source": "src/ui/chatPopups.ts:36",
+      "source": "src/ui/chatPopups.ts:48",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/chatPopups.ts:36:12:button:0#data-popup-choice=command&data-value=brief",
+      "id": "source:src/ui/chatPopups.ts:48:12:button:0#data-popup-choice=command&data-value=brief",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:36:12:button:0",
+      "site": "source:src/ui/chatPopups.ts:48:12:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "command",
@@ -5618,9 +5005,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:36:12:button:0#data-popup-choice=command&data-value=cls",
+      "id": "source:src/ui/chatPopups.ts:48:12:button:0#data-popup-choice=command&data-value=cls",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:36:12:button:0",
+      "site": "source:src/ui/chatPopups.ts:48:12:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "command",
@@ -5628,9 +5015,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:36:12:button:0#data-popup-choice=command&data-value=compact",
+      "id": "source:src/ui/chatPopups.ts:48:12:button:0#data-popup-choice=command&data-value=compact",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:36:12:button:0",
+      "site": "source:src/ui/chatPopups.ts:48:12:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "command",
@@ -5638,9 +5025,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:36:12:button:0#data-popup-choice=command&data-value=detailed",
+      "id": "source:src/ui/chatPopups.ts:48:12:button:0#data-popup-choice=command&data-value=detailed",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:36:12:button:0",
+      "site": "source:src/ui/chatPopups.ts:48:12:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "command",
@@ -5648,9 +5035,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:36:12:button:0#data-popup-choice=command&data-value=diff",
+      "id": "source:src/ui/chatPopups.ts:48:12:button:0#data-popup-choice=command&data-value=diff",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:36:12:button:0",
+      "site": "source:src/ui/chatPopups.ts:48:12:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "command",
@@ -5658,9 +5045,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:36:12:button:0#data-popup-choice=command&data-value=export",
+      "id": "source:src/ui/chatPopups.ts:48:12:button:0#data-popup-choice=command&data-value=export",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:36:12:button:0",
+      "site": "source:src/ui/chatPopups.ts:48:12:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "command",
@@ -5668,9 +5055,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:36:12:button:0#data-popup-choice=command&data-value=help",
+      "id": "source:src/ui/chatPopups.ts:48:12:button:0#data-popup-choice=command&data-value=help",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:36:12:button:0",
+      "site": "source:src/ui/chatPopups.ts:48:12:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "command",
@@ -5678,9 +5065,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:36:12:button:0#data-popup-choice=command&data-value=hooks",
+      "id": "source:src/ui/chatPopups.ts:48:12:button:0#data-popup-choice=command&data-value=hooks",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:36:12:button:0",
+      "site": "source:src/ui/chatPopups.ts:48:12:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "command",
@@ -5688,9 +5075,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:36:12:button:0#data-popup-choice=command&data-value=init",
+      "id": "source:src/ui/chatPopups.ts:48:12:button:0#data-popup-choice=command&data-value=init",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:36:12:button:0",
+      "site": "source:src/ui/chatPopups.ts:48:12:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "command",
@@ -5698,9 +5085,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:36:12:button:0#data-popup-choice=command&data-value=mcp",
+      "id": "source:src/ui/chatPopups.ts:48:12:button:0#data-popup-choice=command&data-value=mcp",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:36:12:button:0",
+      "site": "source:src/ui/chatPopups.ts:48:12:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "command",
@@ -5708,9 +5095,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:36:12:button:0#data-popup-choice=command&data-value=memory",
+      "id": "source:src/ui/chatPopups.ts:48:12:button:0#data-popup-choice=command&data-value=memory",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:36:12:button:0",
+      "site": "source:src/ui/chatPopups.ts:48:12:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "command",
@@ -5718,9 +5105,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:36:12:button:0#data-popup-choice=command&data-value=new",
+      "id": "source:src/ui/chatPopups.ts:48:12:button:0#data-popup-choice=command&data-value=new",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:36:12:button:0",
+      "site": "source:src/ui/chatPopups.ts:48:12:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "command",
@@ -5728,9 +5115,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:36:12:button:0#data-popup-choice=command&data-value=plan",
+      "id": "source:src/ui/chatPopups.ts:48:12:button:0#data-popup-choice=command&data-value=plan",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:36:12:button:0",
+      "site": "source:src/ui/chatPopups.ts:48:12:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "command",
@@ -5738,9 +5125,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:36:12:button:0#data-popup-choice=command&data-value=review",
+      "id": "source:src/ui/chatPopups.ts:48:12:button:0#data-popup-choice=command&data-value=review",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:36:12:button:0",
+      "site": "source:src/ui/chatPopups.ts:48:12:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "command",
@@ -5748,9 +5135,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:36:12:button:0#data-popup-choice=command&data-value=status",
+      "id": "source:src/ui/chatPopups.ts:48:12:button:0#data-popup-choice=command&data-value=status",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:36:12:button:0",
+      "site": "source:src/ui/chatPopups.ts:48:12:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "command",
@@ -5758,15 +5145,15 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:45:108:button:0",
+      "id": "source:src/ui/chatPopups.ts:57:108:button:0",
       "kind": "element",
-      "source": "src/ui/chatPopups.ts:45",
+      "source": "src/ui/chatPopups.ts:57",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/chatPopups.ts:45:108:button:0#data-popup-choice=skill&data-value=system:skill-creator",
+      "id": "source:src/ui/chatPopups.ts:57:108:button:0#data-popup-choice=skill&data-value=system:skill-creator",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:45:108:button:0",
+      "site": "source:src/ui/chatPopups.ts:57:108:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "skill",
@@ -5774,9 +5161,9 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:45:108:button:0#data-popup-choice=skill&data-value=user:release-notes",
+      "id": "source:src/ui/chatPopups.ts:57:108:button:0#data-popup-choice=skill&data-value=user:release-notes",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:45:108:button:0",
+      "site": "source:src/ui/chatPopups.ts:57:108:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "skill",
@@ -5784,15 +5171,15 @@
       }
     },
     {
-      "id": "source:src/ui/chatPopups.ts:45:425:button:0",
+      "id": "source:src/ui/chatPopups.ts:57:425:button:0",
       "kind": "element",
-      "source": "src/ui/chatPopups.ts:45",
+      "source": "src/ui/chatPopups.ts:57",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/chatPopups.ts:45:425:button:0#data-popup-choice=newSkill&data-value=new",
+      "id": "source:src/ui/chatPopups.ts:57:425:button:0#data-popup-choice=newSkill&data-value=new",
       "kind": "rendered",
-      "site": "source:src/ui/chatPopups.ts:45:425:button:0",
+      "site": "source:src/ui/chatPopups.ts:57:425:button:0",
       "tag": "button",
       "attributes": {
         "data-popup-choice": "newSkill",
@@ -5800,99 +5187,84 @@
       }
     },
     {
-      "id": "source:src/ui/m3Pages.ts:11:127:button:0",
+      "id": "source:src/ui/m3Pages.ts:11:223:option:1",
+      "kind": "element",
+      "source": "src/ui/m3Pages.ts:11",
+      "tag": "option"
+    },
+    {
+      "id": "source:src/ui/m3Pages.ts:11:223:option:1#select=usageChat&value=",
+      "kind": "rendered",
+      "site": "source:src/ui/m3Pages.ts:11:223:option:1",
+      "tag": "option",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/m3Pages.ts:11:223:select:0",
+      "kind": "rendered",
+      "site": "source:src/ui/m3Pages.ts:11:223:select:0",
+      "tag": "select",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/m3Pages.ts:11:355:option:0",
+      "kind": "element",
+      "source": "src/ui/m3Pages.ts:11",
+      "tag": "option"
+    },
+    {
+      "id": "source:src/ui/m3Pages.ts:11:355:option:0#select=usageChat&value=<chat>",
+      "kind": "rendered",
+      "site": "source:src/ui/m3Pages.ts:11:355:option:0",
+      "tag": "option",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/m3Pages.ts:11:463:option:1",
+      "kind": "element",
+      "source": "src/ui/m3Pages.ts:11",
+      "tag": "option"
+    },
+    {
+      "id": "source:src/ui/m3Pages.ts:11:463:option:1#select=usageZone&value=utc",
+      "kind": "rendered",
+      "site": "source:src/ui/m3Pages.ts:11:463:option:1",
+      "tag": "option",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/m3Pages.ts:11:463:select:0",
+      "kind": "rendered",
+      "site": "source:src/ui/m3Pages.ts:11:463:select:0",
+      "tag": "select",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/m3Pages.ts:11:575:option:0",
+      "kind": "element",
+      "source": "src/ui/m3Pages.ts:11",
+      "tag": "option"
+    },
+    {
+      "id": "source:src/ui/m3Pages.ts:11:575:option:0#select=usageZone&value=local",
+      "kind": "rendered",
+      "site": "source:src/ui/m3Pages.ts:11:575:option:0",
+      "tag": "option",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/m3Pages.ts:11:88:button:0",
       "kind": "element",
       "source": "src/ui/m3Pages.ts:11",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/m3Pages.ts:11:127:button:0#data-action=retryUsage",
+      "id": "source:src/ui/m3Pages.ts:11:88:button:0#data-action=retryUsage",
       "kind": "rendered",
-      "site": "source:src/ui/m3Pages.ts:11:127:button:0",
+      "site": "source:src/ui/m3Pages.ts:11:88:button:0",
       "tag": "button",
       "attributes": {
         "data-action": "retryUsage"
-      }
-    },
-    {
-      "id": "source:src/ui/m3Pages.ts:11:262:option:1",
-      "kind": "element",
-      "source": "src/ui/m3Pages.ts:11",
-      "tag": "option"
-    },
-    {
-      "id": "source:src/ui/m3Pages.ts:11:262:option:1#select=usageChat&value=",
-      "kind": "rendered",
-      "site": "source:src/ui/m3Pages.ts:11:262:option:1",
-      "tag": "option",
-      "attributes": {}
-    },
-    {
-      "id": "source:src/ui/m3Pages.ts:11:262:select:0",
-      "kind": "rendered",
-      "site": "source:src/ui/m3Pages.ts:11:262:select:0",
-      "tag": "select",
-      "attributes": {}
-    },
-    {
-      "id": "source:src/ui/m3Pages.ts:11:394:option:0",
-      "kind": "element",
-      "source": "src/ui/m3Pages.ts:11",
-      "tag": "option"
-    },
-    {
-      "id": "source:src/ui/m3Pages.ts:11:394:option:0#select=usageChat&value=<chat>",
-      "kind": "rendered",
-      "site": "source:src/ui/m3Pages.ts:11:394:option:0",
-      "tag": "option",
-      "attributes": {}
-    },
-    {
-      "id": "source:src/ui/m3Pages.ts:11:502:option:1",
-      "kind": "element",
-      "source": "src/ui/m3Pages.ts:11",
-      "tag": "option"
-    },
-    {
-      "id": "source:src/ui/m3Pages.ts:11:502:option:1#select=usageZone&value=utc",
-      "kind": "rendered",
-      "site": "source:src/ui/m3Pages.ts:11:502:option:1",
-      "tag": "option",
-      "attributes": {}
-    },
-    {
-      "id": "source:src/ui/m3Pages.ts:11:502:select:0",
-      "kind": "rendered",
-      "site": "source:src/ui/m3Pages.ts:11:502:select:0",
-      "tag": "select",
-      "attributes": {}
-    },
-    {
-      "id": "source:src/ui/m3Pages.ts:11:614:option:0",
-      "kind": "element",
-      "source": "src/ui/m3Pages.ts:11",
-      "tag": "option"
-    },
-    {
-      "id": "source:src/ui/m3Pages.ts:11:614:option:0#select=usageZone&value=local",
-      "kind": "rendered",
-      "site": "source:src/ui/m3Pages.ts:11:614:option:0",
-      "tag": "option",
-      "attributes": {}
-    },
-    {
-      "id": "source:src/ui/m3Pages.ts:13:54:button:0",
-      "kind": "element",
-      "source": "src/ui/m3Pages.ts:13",
-      "tag": "button"
-    },
-    {
-      "id": "source:src/ui/m3Pages.ts:13:54:button:0#data-action=costSettings",
-      "kind": "rendered",
-      "site": "source:src/ui/m3Pages.ts:13:54:button:0",
-      "tag": "button",
-      "attributes": {
-        "data-action": "costSettings"
       }
     },
     {
@@ -6955,400 +6327,415 @@
       "factory": "toggle"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:46:88:button:0",
+      "id": "source:src/ui/sidebarContent.ts:49:88:button:0",
       "kind": "element",
-      "source": "src/ui/sidebarContent.ts:46",
+      "source": "src/ui/sidebarContent.ts:49",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:46:88:button:0#data-command=archive",
+      "id": "source:src/ui/sidebarContent.ts:49:88:button:0#data-command=archive",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:46:88:button:0",
+      "site": "source:src/ui/sidebarContent.ts:49:88:button:0",
       "tag": "button",
       "attributes": {
         "data-command": "archive"
       }
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:46:88:button:0#data-command=pin",
+      "id": "source:src/ui/sidebarContent.ts:49:88:button:0#data-command=pin",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:46:88:button:0",
+      "site": "source:src/ui/sidebarContent.ts:49:88:button:0",
       "tag": "button",
       "attributes": {
         "data-command": "pin"
       }
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:46:88:button:0#data-command=unarchive",
+      "id": "source:src/ui/sidebarContent.ts:49:88:button:0#data-command=unarchive",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:46:88:button:0",
+      "site": "source:src/ui/sidebarContent.ts:49:88:button:0",
       "tag": "button",
       "attributes": {
         "data-command": "unarchive"
       }
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:46:88:button:0#data-command=unpin",
+      "id": "source:src/ui/sidebarContent.ts:49:88:button:0#data-command=unpin",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:46:88:button:0",
+      "site": "source:src/ui/sidebarContent.ts:49:88:button:0",
       "tag": "button",
       "attributes": {
         "data-command": "unpin"
       }
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:50:73:button:0",
+      "id": "source:src/ui/sidebarContent.ts:53:73:button:0",
       "kind": "element",
-      "source": "src/ui/sidebarContent.ts:50",
+      "source": "src/ui/sidebarContent.ts:53",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:50:73:button:0#section=account",
+      "id": "source:src/ui/sidebarContent.ts:53:73:button:0#section=account",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:50:73:button:0",
+      "site": "source:src/ui/sidebarContent.ts:53:73:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:50:73:button:0#section=chats",
+      "id": "source:src/ui/sidebarContent.ts:53:73:button:0#section=chats",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:50:73:button:0",
+      "site": "source:src/ui/sidebarContent.ts:53:73:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:51:1029:factory:0",
+      "id": "source:src/ui/sidebarContent.ts:54:1021:factory:0",
       "kind": "factoryCall",
-      "source": "src/ui/sidebarContent.ts:51",
+      "source": "src/ui/sidebarContent.ts:54",
       "tag": "factory",
       "factory": "button"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:51:1085:factory:0",
+      "id": "source:src/ui/sidebarContent.ts:54:1143:factory:0",
       "kind": "factoryCall",
-      "source": "src/ui/sidebarContent.ts:51",
+      "source": "src/ui/sidebarContent.ts:54",
       "tag": "factory",
       "factory": "button"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:51:1144:button:0",
+      "id": "source:src/ui/sidebarContent.ts:54:1199:factory:0",
+      "kind": "factoryCall",
+      "source": "src/ui/sidebarContent.ts:54",
+      "tag": "factory",
+      "factory": "button"
+    },
+    {
+      "id": "source:src/ui/sidebarContent.ts:54:1258:button:0",
       "kind": "element",
-      "source": "src/ui/sidebarContent.ts:51",
+      "source": "src/ui/sidebarContent.ts:54",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:51:1144:button:0#label=",
+      "id": "source:src/ui/sidebarContent.ts:54:1258:button:0#label=",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:51:1144:button:0",
+      "site": "source:src/ui/sidebarContent.ts:54:1258:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:51:50:div:0",
+      "id": "source:src/ui/sidebarContent.ts:54:50:div:0",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:51:50:div:0",
+      "site": "source:src/ui/sidebarContent.ts:54:50:div:0",
       "tag": "div",
       "attributes": {}
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:51:907:factory:0",
+      "id": "source:src/ui/sidebarContent.ts:62:41:button:0",
+      "kind": "element",
+      "source": "src/ui/sidebarContent.ts:62",
+      "tag": "button"
+    },
+    {
+      "id": "source:src/ui/sidebarContent.ts:62:41:button:0#section=archived",
+      "kind": "rendered",
+      "site": "source:src/ui/sidebarContent.ts:62:41:button:0",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/sidebarContent.ts:62:41:button:0#section=other",
+      "kind": "rendered",
+      "site": "source:src/ui/sidebarContent.ts:62:41:button:0",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/sidebarContent.ts:62:41:button:0#section=pinned",
+      "kind": "rendered",
+      "site": "source:src/ui/sidebarContent.ts:62:41:button:0",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/sidebarContent.ts:62:41:button:0#section=section",
+      "kind": "rendered",
+      "site": "source:src/ui/sidebarContent.ts:62:41:button:0",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/sidebarContent.ts:66:288:button:0",
+      "kind": "element",
+      "source": "src/ui/sidebarContent.ts:66",
+      "tag": "button"
+    },
+    {
+      "id": "source:src/ui/sidebarContent.ts:66:288:button:0#label=Dismiss",
+      "kind": "rendered",
+      "site": "source:src/ui/sidebarContent.ts:66:288:button:0",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/sidebarContent.ts:66:288:button:0#label=Set Codex path…",
+      "kind": "rendered",
+      "site": "source:src/ui/sidebarContent.ts:66:288:button:0",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/sidebarContent.ts:66:288:button:0#label=Try again",
+      "kind": "rendered",
+      "site": "source:src/ui/sidebarContent.ts:66:288:button:0",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/sidebarContent.ts:66:95:button:0",
+      "kind": "element",
+      "source": "src/ui/sidebarContent.ts:66",
+      "tag": "button"
+    },
+    {
+      "id": "source:src/ui/sidebarContent.ts:66:95:button:0#label=Copy",
+      "kind": "rendered",
+      "site": "source:src/ui/sidebarContent.ts:66:95:button:0",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:src/ui/sidebarContent.ts:67:3:factory:0",
       "kind": "factoryCall",
-      "source": "src/ui/sidebarContent.ts:51",
-      "tag": "factory",
-      "factory": "button"
-    },
-    {
-      "id": "source:src/ui/sidebarContent.ts:59:41:button:0",
-      "kind": "element",
-      "source": "src/ui/sidebarContent.ts:59",
-      "tag": "button"
-    },
-    {
-      "id": "source:src/ui/sidebarContent.ts:59:41:button:0#section=archived",
-      "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:59:41:button:0",
-      "tag": "button",
-      "attributes": {}
-    },
-    {
-      "id": "source:src/ui/sidebarContent.ts:59:41:button:0#section=other",
-      "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:59:41:button:0",
-      "tag": "button",
-      "attributes": {}
-    },
-    {
-      "id": "source:src/ui/sidebarContent.ts:59:41:button:0#section=pinned",
-      "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:59:41:button:0",
-      "tag": "button",
-      "attributes": {}
-    },
-    {
-      "id": "source:src/ui/sidebarContent.ts:59:41:button:0#section=section",
-      "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:59:41:button:0",
-      "tag": "button",
-      "attributes": {}
-    },
-    {
-      "id": "source:src/ui/sidebarContent.ts:63:288:button:0",
-      "kind": "element",
-      "source": "src/ui/sidebarContent.ts:63",
-      "tag": "button"
-    },
-    {
-      "id": "source:src/ui/sidebarContent.ts:63:288:button:0#label=Dismiss",
-      "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:63:288:button:0",
-      "tag": "button",
-      "attributes": {}
-    },
-    {
-      "id": "source:src/ui/sidebarContent.ts:63:288:button:0#label=Set Codex path…",
-      "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:63:288:button:0",
-      "tag": "button",
-      "attributes": {}
-    },
-    {
-      "id": "source:src/ui/sidebarContent.ts:63:288:button:0#label=Try again",
-      "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:63:288:button:0",
-      "tag": "button",
-      "attributes": {}
-    },
-    {
-      "id": "source:src/ui/sidebarContent.ts:63:95:button:0",
-      "kind": "element",
-      "source": "src/ui/sidebarContent.ts:63",
-      "tag": "button"
-    },
-    {
-      "id": "source:src/ui/sidebarContent.ts:63:95:button:0#label=Copy",
-      "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:63:95:button:0",
-      "tag": "button",
-      "attributes": {}
-    },
-    {
-      "id": "source:src/ui/sidebarContent.ts:64:3:factory:0",
-      "kind": "factoryCall",
-      "source": "src/ui/sidebarContent.ts:64",
+      "source": "src/ui/sidebarContent.ts:67",
       "tag": "factory",
       "factory": "sectionHead"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:64:37:button:0",
+      "id": "source:src/ui/sidebarContent.ts:67:37:button:0",
       "kind": "element",
-      "source": "src/ui/sidebarContent.ts:64",
+      "source": "src/ui/sidebarContent.ts:67",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:64:37:button:0#data-command=account",
+      "id": "source:src/ui/sidebarContent.ts:67:37:button:0#data-command=account",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:64:37:button:0",
+      "site": "source:src/ui/sidebarContent.ts:67:37:button:0",
       "tag": "button",
       "attributes": {
         "data-command": "account"
       }
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:64:626:button:0",
+      "id": "source:src/ui/sidebarContent.ts:67:626:button:0",
       "kind": "element",
-      "source": "src/ui/sidebarContent.ts:64",
+      "source": "src/ui/sidebarContent.ts:67",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:64:626:button:0#data-command=signIn",
+      "id": "source:src/ui/sidebarContent.ts:67:626:button:0#data-command=signIn",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:64:626:button:0",
+      "site": "source:src/ui/sidebarContent.ts:67:626:button:0",
       "tag": "button",
       "attributes": {
         "data-command": "signIn"
       }
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:65:253:button:0",
-      "kind": "element",
-      "source": "src/ui/sidebarContent.ts:65",
-      "tag": "button"
-    },
-    {
-      "id": "source:src/ui/sidebarContent.ts:65:253:button:0#data-folder=this",
-      "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:65:253:button:0",
-      "tag": "button",
-      "attributes": {
-        "data-folder": "this"
-      }
-    },
-    {
-      "id": "source:src/ui/sidebarContent.ts:65:3:factory:0",
+      "id": "source:src/ui/sidebarContent.ts:68:3:factory:0",
       "kind": "factoryCall",
-      "source": "src/ui/sidebarContent.ts:65",
+      "source": "src/ui/sidebarContent.ts:68",
       "tag": "factory",
       "factory": "sectionHead"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:65:90:button:0",
+      "id": "source:src/ui/sidebarContent.ts:68:33:button:0",
       "kind": "element",
-      "source": "src/ui/sidebarContent.ts:65",
+      "source": "src/ui/sidebarContent.ts:68",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:65:90:button:0#data-command=newChat",
+      "id": "source:src/ui/sidebarContent.ts:68:33:button:0#data-command=newQuickChat",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:65:90:button:0",
+      "site": "source:src/ui/sidebarContent.ts:68:33:button:0",
+      "tag": "button",
+      "attributes": {
+        "data-command": "newQuickChat"
+      }
+    },
+    {
+      "id": "source:src/ui/sidebarContent.ts:68:363:button:0",
+      "kind": "element",
+      "source": "src/ui/sidebarContent.ts:68",
+      "tag": "button"
+    },
+    {
+      "id": "source:src/ui/sidebarContent.ts:68:363:button:0#data-command=newChat",
+      "kind": "rendered",
+      "site": "source:src/ui/sidebarContent.ts:68:363:button:0",
       "tag": "button",
       "attributes": {
         "data-command": "newChat"
       }
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:66:146:button:0",
+      "id": "source:src/ui/sidebarContent.ts:68:526:button:0",
       "kind": "element",
-      "source": "src/ui/sidebarContent.ts:66",
+      "source": "src/ui/sidebarContent.ts:68",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:66:146:button:0#data-folder=all",
+      "id": "source:src/ui/sidebarContent.ts:68:526:button:0#data-folder=this",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:66:146:button:0",
+      "site": "source:src/ui/sidebarContent.ts:68:526:button:0",
+      "tag": "button",
+      "attributes": {
+        "data-folder": "this"
+      }
+    },
+    {
+      "id": "source:src/ui/sidebarContent.ts:69:146:button:0",
+      "kind": "element",
+      "source": "src/ui/sidebarContent.ts:69",
+      "tag": "button"
+    },
+    {
+      "id": "source:src/ui/sidebarContent.ts:69:146:button:0#data-folder=all",
+      "kind": "rendered",
+      "site": "source:src/ui/sidebarContent.ts:69:146:button:0",
       "tag": "button",
       "attributes": {
         "data-folder": "all"
       }
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:67:208:select:0",
+      "id": "source:src/ui/sidebarContent.ts:70:208:select:0",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:67:208:select:0",
+      "site": "source:src/ui/sidebarContent.ts:70:208:select:0",
       "tag": "select",
       "attributes": {}
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:67:316:option:0",
+      "id": "source:src/ui/sidebarContent.ts:70:316:option:0",
       "kind": "element",
-      "source": "src/ui/sidebarContent.ts:67",
+      "source": "src/ui/sidebarContent.ts:70",
       "tag": "option"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:67:316:option:0#select=statusFilter&value=all",
+      "id": "source:src/ui/sidebarContent.ts:70:316:option:0#select=statusFilter&value=all",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:67:316:option:0",
+      "site": "source:src/ui/sidebarContent.ts:70:316:option:0",
       "tag": "option",
       "attributes": {}
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:67:316:option:0#select=statusFilter&value=error",
+      "id": "source:src/ui/sidebarContent.ts:70:316:option:0#select=statusFilter&value=error",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:67:316:option:0",
+      "site": "source:src/ui/sidebarContent.ts:70:316:option:0",
       "tag": "option",
       "attributes": {}
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:67:316:option:0#select=statusFilter&value=running",
+      "id": "source:src/ui/sidebarContent.ts:70:316:option:0#select=statusFilter&value=running",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:67:316:option:0",
+      "site": "source:src/ui/sidebarContent.ts:70:316:option:0",
       "tag": "option",
       "attributes": {}
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:67:316:option:0#select=statusFilter&value=waiting",
+      "id": "source:src/ui/sidebarContent.ts:70:316:option:0#select=statusFilter&value=waiting",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:67:316:option:0",
+      "site": "source:src/ui/sidebarContent.ts:70:316:option:0",
       "tag": "option",
       "attributes": {}
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:67:414:button:0",
+      "id": "source:src/ui/sidebarContent.ts:70:414:button:0",
       "kind": "element",
-      "source": "src/ui/sidebarContent.ts:67",
+      "source": "src/ui/sidebarContent.ts:70",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:67:414:button:0#data-active=true",
+      "id": "source:src/ui/sidebarContent.ts:70:414:button:0#data-active=true",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:67:414:button:0",
+      "site": "source:src/ui/sidebarContent.ts:70:414:button:0",
       "tag": "button",
       "attributes": {
         "data-active": "true"
       }
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:67:681:button:0",
+      "id": "source:src/ui/sidebarContent.ts:70:727:button:0",
       "kind": "element",
-      "source": "src/ui/sidebarContent.ts:67",
+      "source": "src/ui/sidebarContent.ts:70",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:67:681:button:0#label=",
+      "id": "source:src/ui/sidebarContent.ts:70:727:button:0#label=",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:67:681:button:0",
+      "site": "source:src/ui/sidebarContent.ts:70:727:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:67:848:button:0",
+      "id": "source:src/ui/sidebarContent.ts:70:894:button:0",
       "kind": "element",
-      "source": "src/ui/sidebarContent.ts:67",
+      "source": "src/ui/sidebarContent.ts:70",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:67:848:button:0#data-command=newGroup",
+      "id": "source:src/ui/sidebarContent.ts:70:894:button:0#data-command=newGroup",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:67:848:button:0",
+      "site": "source:src/ui/sidebarContent.ts:70:894:button:0",
       "tag": "button",
       "attributes": {
         "data-command": "newGroup"
       }
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:68:175:button:0",
+      "id": "source:src/ui/sidebarContent.ts:71:175:button:0",
       "kind": "element",
-      "source": "src/ui/sidebarContent.ts:68",
+      "source": "src/ui/sidebarContent.ts:71",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:68:175:button:0#data-command=clearSearch",
+      "id": "source:src/ui/sidebarContent.ts:71:175:button:0#data-command=clearSearch",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:68:175:button:0",
+      "site": "source:src/ui/sidebarContent.ts:71:175:button:0",
       "tag": "button",
       "attributes": {
         "data-command": "clearSearch"
       }
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:68:74:input:0",
+      "id": "source:src/ui/sidebarContent.ts:71:74:input:0",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:68:74:input:0",
+      "site": "source:src/ui/sidebarContent.ts:71:74:input:0",
       "tag": "input",
       "attributes": {}
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:87:324:button:0",
+      "id": "source:src/ui/sidebarContent.ts:90:324:button:0",
       "kind": "element",
-      "source": "src/ui/sidebarContent.ts:87",
+      "source": "src/ui/sidebarContent.ts:90",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:87:324:button:0#server-control",
+      "id": "source:src/ui/sidebarContent.ts:90:324:button:0#server-control",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:87:324:button:0",
+      "site": "source:src/ui/sidebarContent.ts:90:324:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:87:80:button:0",
+      "id": "source:src/ui/sidebarContent.ts:90:80:button:0",
       "kind": "element",
-      "source": "src/ui/sidebarContent.ts:87",
+      "source": "src/ui/sidebarContent.ts:90",
       "tag": "button"
     },
     {
-      "id": "source:src/ui/sidebarContent.ts:87:80:button:0#server-control",
+      "id": "source:src/ui/sidebarContent.ts:90:80:button:0#server-control",
       "kind": "rendered",
-      "site": "source:src/ui/sidebarContent.ts:87:80:button:0",
+      "site": "source:src/ui/sidebarContent.ts:90:80:button:0",
       "tag": "button",
       "attributes": {}
     },
@@ -7448,61 +6835,61 @@
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:114:15:button:0",
+      "id": "source:webview/main.ts:116:15:button:0",
       "kind": "element",
-      "source": "webview/main.ts:114",
+      "source": "webview/main.ts:116",
       "tag": "button"
     },
     {
-      "id": "source:webview/main.ts:114:15:button:0#label=",
+      "id": "source:webview/main.ts:116:15:button:0#label=",
       "kind": "rendered",
-      "site": "source:webview/main.ts:114:15:button:0",
+      "site": "source:webview/main.ts:116:15:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:115:14:button:0",
-      "kind": "element",
-      "source": "webview/main.ts:115",
-      "tag": "button"
-    },
-    {
-      "id": "source:webview/main.ts:115:14:button:0#label=Copy",
-      "kind": "rendered",
-      "site": "source:webview/main.ts:115:14:button:0",
-      "tag": "button",
-      "attributes": {}
-    },
-    {
-      "id": "source:webview/main.ts:117:26:button:0",
+      "id": "source:webview/main.ts:117:14:button:0",
       "kind": "element",
       "source": "webview/main.ts:117",
       "tag": "button"
     },
     {
-      "id": "source:webview/main.ts:117:26:button:0#label=Open usage",
+      "id": "source:webview/main.ts:117:14:button:0#label=Copy",
       "kind": "rendered",
-      "site": "source:webview/main.ts:117:26:button:0",
+      "site": "source:webview/main.ts:117:14:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:132:18:button:0",
+      "id": "source:webview/main.ts:119:26:button:0",
       "kind": "element",
-      "source": "webview/main.ts:132",
+      "source": "webview/main.ts:119",
       "tag": "button"
     },
     {
-      "id": "source:webview/main.ts:132:18:button:0#label=",
+      "id": "source:webview/main.ts:119:26:button:0#label=Open usage",
       "kind": "rendered",
-      "site": "source:webview/main.ts:132:18:button:0",
+      "site": "source:webview/main.ts:119:26:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:174:1:keyboard:0",
+      "id": "source:webview/main.ts:134:18:button:0",
+      "kind": "element",
+      "source": "webview/main.ts:134",
+      "tag": "button"
+    },
+    {
+      "id": "source:webview/main.ts:134:18:button:0#label=",
+      "kind": "rendered",
+      "site": "source:webview/main.ts:134:18:button:0",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:webview/main.ts:178:1:keyboard:0",
       "kind": "keyboard",
-      "source": "webview/main.ts:174",
+      "source": "webview/main.ts:178",
       "tag": "keyboard",
       "keys": [
         "Enter",
@@ -7513,39 +6900,39 @@
       ]
     },
     {
-      "id": "source:webview/main.ts:174:1:keyboard:0#key=ArrowDown",
+      "id": "source:webview/main.ts:178:1:keyboard:0#key=ArrowDown",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:174",
+      "source": "webview/main.ts:178",
       "key": "ArrowDown"
     },
     {
-      "id": "source:webview/main.ts:174:1:keyboard:0#key=ArrowUp",
+      "id": "source:webview/main.ts:178:1:keyboard:0#key=ArrowUp",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:174",
+      "source": "webview/main.ts:178",
       "key": "ArrowUp"
     },
     {
-      "id": "source:webview/main.ts:174:1:keyboard:0#key=Enter",
+      "id": "source:webview/main.ts:178:1:keyboard:0#key=Enter",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:174",
+      "source": "webview/main.ts:178",
       "key": "Enter"
     },
     {
-      "id": "source:webview/main.ts:174:1:keyboard:0#key=Escape",
+      "id": "source:webview/main.ts:178:1:keyboard:0#key=Escape",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:174",
+      "source": "webview/main.ts:178",
       "key": "Escape"
     },
     {
-      "id": "source:webview/main.ts:174:1:keyboard:0#key=Tab",
+      "id": "source:webview/main.ts:178:1:keyboard:0#key=Tab",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:174",
+      "source": "webview/main.ts:178",
       "key": "Tab"
     },
     {
-      "id": "source:webview/main.ts:189:1:keyboard:0",
+      "id": "source:webview/main.ts:193:1:keyboard:0",
       "kind": "keyboard",
-      "source": "webview/main.ts:189",
+      "source": "webview/main.ts:193",
       "tag": "keyboard",
       "keys": [
         "Escape",
@@ -7553,278 +6940,367 @@
       ]
     },
     {
-      "id": "source:webview/main.ts:189:1:keyboard:0#key=Escape",
+      "id": "source:webview/main.ts:193:1:keyboard:0#key=Escape",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:189",
+      "source": "webview/main.ts:193",
       "key": "Escape"
     },
     {
-      "id": "source:webview/main.ts:189:1:keyboard:0#key=l",
+      "id": "source:webview/main.ts:193:1:keyboard:0#key=l",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:189",
+      "source": "webview/main.ts:193",
       "key": "l"
     },
     {
-      "id": "source:webview/main.ts:287:17:summary:0",
+      "id": "source:webview/main.ts:306:17:summary:0",
       "kind": "rendered",
-      "site": "source:webview/main.ts:287:17:summary:0",
+      "site": "source:webview/main.ts:306:17:summary:0",
       "tag": "summary",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:380:26:button:0",
+      "id": "source:webview/main.ts:423:26:button:0",
       "kind": "element",
-      "source": "webview/main.ts:380",
+      "source": "webview/main.ts:423",
       "tag": "button"
     },
     {
-      "id": "source:webview/main.ts:380:26:button:0#label=Open diff",
+      "id": "source:webview/main.ts:423:26:button:0#label=Open diff",
       "kind": "rendered",
-      "site": "source:webview/main.ts:380:26:button:0",
+      "site": "source:webview/main.ts:423:26:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:396:21:summary:0",
+      "id": "source:webview/main.ts:440:21:summary:0",
       "kind": "rendered",
-      "site": "source:webview/main.ts:396:21:summary:0",
+      "site": "source:webview/main.ts:440:21:summary:0",
       "tag": "summary",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:469:21:summary:0",
+      "id": "source:webview/main.ts:515:21:summary:0",
       "kind": "rendered",
-      "site": "source:webview/main.ts:469:21:summary:0",
+      "site": "source:webview/main.ts:515:21:summary:0",
       "tag": "summary",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:473:22:button:0",
+      "id": "source:webview/main.ts:519:22:button:0",
       "kind": "element",
-      "source": "webview/main.ts:473",
+      "source": "webview/main.ts:519",
       "tag": "button"
     },
     {
-      "id": "source:webview/main.ts:473:22:button:0#label=Allow for this chat",
+      "id": "source:webview/main.ts:519:22:button:0#label=Allow for this chat",
       "kind": "rendered",
-      "site": "source:webview/main.ts:473:22:button:0",
+      "site": "source:webview/main.ts:519:22:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:473:22:button:0#label=Allow once",
+      "id": "source:webview/main.ts:519:22:button:0#label=Allow once",
       "kind": "rendered",
-      "site": "source:webview/main.ts:473:22:button:0",
+      "site": "source:webview/main.ts:519:22:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:473:22:button:0#label=Deny",
+      "id": "source:webview/main.ts:519:22:button:0#label=Deny",
       "kind": "rendered",
-      "site": "source:webview/main.ts:473:22:button:0",
+      "site": "source:webview/main.ts:519:22:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:493:22:select:0",
+      "id": "source:webview/main.ts:535:16:button:0",
       "kind": "element",
-      "source": "webview/main.ts:493",
+      "source": "webview/main.ts:535",
+      "tag": "button"
+    },
+    {
+      "id": "source:webview/main.ts:535:16:button:0#label=Send answer",
+      "kind": "rendered",
+      "site": "source:webview/main.ts:535:16:button:0",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:webview/main.ts:546:21:input:0",
+      "kind": "element",
+      "source": "webview/main.ts:546",
+      "tag": "input"
+    },
+    {
+      "id": "source:webview/main.ts:546:21:input:0#name=q0",
+      "kind": "rendered",
+      "site": "source:webview/main.ts:546:21:input:0",
+      "tag": "input",
+      "attributes": {
+        "name": "q0"
+      }
+    },
+    {
+      "id": "source:webview/main.ts:550:32:input:0",
+      "kind": "rendered",
+      "site": "source:webview/main.ts:550:32:input:0",
+      "tag": "input",
+      "attributes": {}
+    },
+    {
+      "id": "source:webview/main.ts:555:19:input:0",
+      "kind": "rendered",
+      "site": "source:webview/main.ts:555:19:input:0",
+      "tag": "input",
+      "attributes": {}
+    },
+    {
+      "id": "source:webview/main.ts:556:52:keyboard:0",
+      "kind": "keyboard",
+      "source": "webview/main.ts:556",
+      "tag": "keyboard",
+      "keys": []
+    },
+    {
+      "id": "source:webview/main.ts:563:7:keyboard:0",
+      "kind": "keyboard",
+      "source": "webview/main.ts:563",
+      "tag": "keyboard",
+      "keys": []
+    },
+    {
+      "id": "source:webview/main.ts:570:16:button:0",
+      "kind": "element",
+      "source": "webview/main.ts:570",
+      "tag": "button"
+    },
+    {
+      "id": "source:webview/main.ts:570:16:button:0#label=Skip",
+      "kind": "rendered",
+      "site": "source:webview/main.ts:570:16:button:0",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:webview/main.ts:592:20:button:0",
+      "kind": "element",
+      "source": "webview/main.ts:592",
+      "tag": "button"
+    },
+    {
+      "id": "source:webview/main.ts:592:20:button:0#label=Reply with 2 ticked items",
+      "kind": "rendered",
+      "site": "source:webview/main.ts:592:20:button:0",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:webview/main.ts:592:20:button:0#label=Reply with the ticked item",
+      "kind": "rendered",
+      "site": "source:webview/main.ts:592:20:button:0",
+      "tag": "button",
+      "attributes": {}
+    },
+    {
+      "id": "source:webview/main.ts:617:22:select:0",
+      "kind": "element",
+      "source": "webview/main.ts:617",
       "tag": "select"
     },
     {
-      "id": "source:webview/main.ts:493:22:select:0#name=choice",
+      "id": "source:webview/main.ts:617:22:select:0#name=choice",
       "kind": "rendered",
-      "site": "source:webview/main.ts:493:22:select:0",
+      "site": "source:webview/main.ts:617:22:select:0",
       "tag": "select",
       "attributes": {
         "name": "choice"
       }
     },
     {
-      "id": "source:webview/main.ts:493:22:select:0#name=tags",
+      "id": "source:webview/main.ts:617:22:select:0#name=tags",
       "kind": "rendered",
-      "site": "source:webview/main.ts:493:22:select:0",
+      "site": "source:webview/main.ts:617:22:select:0",
       "tag": "select",
       "attributes": {
         "name": "tags"
       }
     },
     {
-      "id": "source:webview/main.ts:494:64:option:0",
+      "id": "source:webview/main.ts:618:64:option:0",
       "kind": "element",
-      "source": "webview/main.ts:494",
+      "source": "webview/main.ts:618",
       "tag": "option"
     },
     {
-      "id": "source:webview/main.ts:494:64:option:0#select=&value=",
+      "id": "source:webview/main.ts:618:64:option:0#select=&value=",
       "kind": "rendered",
-      "site": "source:webview/main.ts:494:64:option:0",
+      "site": "source:webview/main.ts:618:64:option:0",
       "tag": "option",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:495:64:option:0",
+      "id": "source:webview/main.ts:619:64:option:0",
       "kind": "element",
-      "source": "webview/main.ts:495",
+      "source": "webview/main.ts:619",
       "tag": "option"
     },
     {
-      "id": "source:webview/main.ts:495:64:option:0#select=&value=blue",
+      "id": "source:webview/main.ts:619:64:option:0#select=&value=blue",
       "kind": "rendered",
-      "site": "source:webview/main.ts:495:64:option:0",
+      "site": "source:webview/main.ts:619:64:option:0",
       "tag": "option",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:495:64:option:0#select=&value=green",
+      "id": "source:webview/main.ts:619:64:option:0#select=&value=green",
       "kind": "rendered",
-      "site": "source:webview/main.ts:495:64:option:0",
+      "site": "source:webview/main.ts:619:64:option:0",
       "tag": "option",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:495:64:option:0#select=&value=one",
+      "id": "source:webview/main.ts:619:64:option:0#select=&value=one",
       "kind": "rendered",
-      "site": "source:webview/main.ts:495:64:option:0",
+      "site": "source:webview/main.ts:619:64:option:0",
       "tag": "option",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:495:64:option:0#select=&value=red",
+      "id": "source:webview/main.ts:619:64:option:0#select=&value=red",
       "kind": "rendered",
-      "site": "source:webview/main.ts:495:64:option:0",
+      "site": "source:webview/main.ts:619:64:option:0",
       "tag": "option",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:495:64:option:0#select=&value=two",
+      "id": "source:webview/main.ts:619:64:option:0#select=&value=two",
       "kind": "rendered",
-      "site": "source:webview/main.ts:495:64:option:0",
+      "site": "source:webview/main.ts:619:64:option:0",
       "tag": "option",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:498:21:input:0",
+      "id": "source:webview/main.ts:622:21:input:0",
       "kind": "element",
-      "source": "webview/main.ts:498",
+      "source": "webview/main.ts:622",
       "tag": "input"
     },
     {
-      "id": "source:webview/main.ts:498:21:input:0#name=allow",
+      "id": "source:webview/main.ts:622:21:input:0#name=allow",
       "kind": "rendered",
-      "site": "source:webview/main.ts:498:21:input:0",
+      "site": "source:webview/main.ts:622:21:input:0",
       "tag": "input",
       "attributes": {
         "name": "allow"
       }
     },
     {
-      "id": "source:webview/main.ts:498:21:input:0#name=count",
+      "id": "source:webview/main.ts:622:21:input:0#name=count",
       "kind": "rendered",
-      "site": "source:webview/main.ts:498:21:input:0",
+      "site": "source:webview/main.ts:622:21:input:0",
       "tag": "input",
       "attributes": {
         "name": "count"
       }
     },
     {
-      "id": "source:webview/main.ts:498:21:input:0#name=email",
+      "id": "source:webview/main.ts:622:21:input:0#name=email",
       "kind": "rendered",
-      "site": "source:webview/main.ts:498:21:input:0",
+      "site": "source:webview/main.ts:622:21:input:0",
       "tag": "input",
       "attributes": {
         "name": "email"
       }
     },
     {
-      "id": "source:webview/main.ts:498:21:input:0#name=name",
+      "id": "source:webview/main.ts:622:21:input:0#name=name",
       "kind": "rendered",
-      "site": "source:webview/main.ts:498:21:input:0",
+      "site": "source:webview/main.ts:622:21:input:0",
       "tag": "input",
       "attributes": {
         "name": "name"
       }
     },
     {
-      "id": "source:webview/main.ts:498:21:input:0#name=nested",
+      "id": "source:webview/main.ts:622:21:input:0#name=nested",
       "kind": "rendered",
-      "site": "source:webview/main.ts:498:21:input:0",
+      "site": "source:webview/main.ts:622:21:input:0",
       "tag": "input",
       "attributes": {
         "name": "nested"
       }
     },
     {
-      "id": "source:webview/main.ts:498:21:input:0#name=password",
+      "id": "source:webview/main.ts:622:21:input:0#name=password",
       "kind": "rendered",
-      "site": "source:webview/main.ts:498:21:input:0",
+      "site": "source:webview/main.ts:622:21:input:0",
       "tag": "input",
       "attributes": {
         "name": "password"
       }
     },
     {
-      "id": "source:webview/main.ts:498:21:input:0#name=ratio",
+      "id": "source:webview/main.ts:622:21:input:0#name=ratio",
       "kind": "rendered",
-      "site": "source:webview/main.ts:498:21:input:0",
+      "site": "source:webview/main.ts:622:21:input:0",
       "tag": "input",
       "attributes": {
         "name": "ratio"
       }
     },
     {
-      "id": "source:webview/main.ts:498:21:input:0#name=url",
+      "id": "source:webview/main.ts:622:21:input:0#name=url",
       "kind": "rendered",
-      "site": "source:webview/main.ts:498:21:input:0",
+      "site": "source:webview/main.ts:622:21:input:0",
       "tag": "input",
       "attributes": {
         "name": "url"
       }
     },
     {
-      "id": "source:webview/main.ts:510:32:button:0",
+      "id": "source:webview/main.ts:634:32:button:0",
       "kind": "element",
-      "source": "webview/main.ts:510",
+      "source": "webview/main.ts:634",
       "tag": "button"
     },
     {
-      "id": "source:webview/main.ts:510:32:button:0#label=Open requested page",
+      "id": "source:webview/main.ts:634:32:button:0#label=Open requested page",
       "kind": "rendered",
-      "site": "source:webview/main.ts:510:32:button:0",
+      "site": "source:webview/main.ts:634:32:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:513:20:button:0",
+      "id": "source:webview/main.ts:637:20:button:0",
       "kind": "element",
-      "source": "webview/main.ts:513",
+      "source": "webview/main.ts:637",
       "tag": "button"
     },
     {
-      "id": "source:webview/main.ts:513:20:button:0#label=Accept",
+      "id": "source:webview/main.ts:637:20:button:0#label=Accept",
       "kind": "rendered",
-      "site": "source:webview/main.ts:513:20:button:0",
+      "site": "source:webview/main.ts:637:20:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:513:20:button:0#label=Cancel",
+      "id": "source:webview/main.ts:637:20:button:0#label=Cancel",
       "kind": "rendered",
-      "site": "source:webview/main.ts:513:20:button:0",
+      "site": "source:webview/main.ts:637:20:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:513:20:button:0#label=Decline",
+      "id": "source:webview/main.ts:637:20:button:0#label=Decline",
       "kind": "rendered",
-      "site": "source:webview/main.ts:513:20:button:0",
+      "site": "source:webview/main.ts:637:20:button:0",
       "tag": "button",
       "attributes": {}
     },
     {
-      "id": "source:webview/main.ts:538:1:keyboard:0",
+      "id": "source:webview/main.ts:662:1:keyboard:0",
       "kind": "keyboard",
-      "source": "webview/main.ts:538",
+      "source": "webview/main.ts:662",
       "tag": "keyboard",
       "keys": [
         "Enter",
@@ -7832,15 +7308,15 @@
       ]
     },
     {
-      "id": "source:webview/main.ts:538:1:keyboard:0#key= ",
+      "id": "source:webview/main.ts:662:1:keyboard:0#key= ",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:538",
+      "source": "webview/main.ts:662",
       "key": " "
     },
     {
-      "id": "source:webview/main.ts:538:1:keyboard:0#key=Enter",
+      "id": "source:webview/main.ts:662:1:keyboard:0#key=Enter",
       "kind": "keyboardKey",
-      "source": "webview/main.ts:538",
+      "source": "webview/main.ts:662",
       "key": "Enter"
     },
     {
@@ -7851,15 +7327,22 @@
       "attributes": {}
     },
     {
-      "id": "source:webview/markdown.ts:29:118:button:0",
+      "id": "source:webview/markdown.ts:29:38:input:0",
+      "kind": "rendered",
+      "site": "source:webview/markdown.ts:29:38:input:0",
+      "tag": "input",
+      "attributes": {}
+    },
+    {
+      "id": "source:webview/markdown.ts:31:118:button:0",
       "kind": "element",
-      "source": "webview/markdown.ts:29",
+      "source": "webview/markdown.ts:31",
       "tag": "button"
     },
     {
-      "id": "source:webview/markdown.ts:29:118:button:0#label=Copy",
+      "id": "source:webview/markdown.ts:31:118:button:0#label=Copy",
       "kind": "rendered",
-      "site": "source:webview/markdown.ts:29:118:button:0",
+      "site": "source:webview/markdown.ts:31:118:button:0",
       "tag": "button",
       "attributes": {}
     },

@@ -77,6 +77,7 @@ input[type=range] { vertical-align:middle;max-width:240px; }
 .usage-stats>div { flex:1;min-width:0;border:1px solid var(--vscode-panel-border);border-radius:10px;padding:10px 12px;background:var(--vscode-input-background); }
 .usage-stats strong,.metric-amount { display:block;font-size:20px;font-weight:600;overflow-wrap:anywhere; }
 .usage-stats span,.metric-amount small { color:var(--vscode-descriptionForeground);font-size:12px;font-weight:400; }
+.usage-stats .usage-cost { display:block;margin-top:2px;font-variant-numeric:tabular-nums; }
 .metric-amount { margin:14px 0 8px; }
 .usage-controls { display:flex;gap:18px;flex-wrap:wrap;margin-bottom:18px; }
 .usage-controls label { display:flex;gap:8px;align-items:center;min-width:0; }

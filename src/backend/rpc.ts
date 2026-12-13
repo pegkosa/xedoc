@@ -1,3 +1,7 @@
+import type { ThreadBackgroundTerminalsListParams } from '../protocol/v2/ThreadBackgroundTerminalsListParams';
+import type { ThreadBackgroundTerminalsListResponse } from '../protocol/v2/ThreadBackgroundTerminalsListResponse';
+import type { ThreadBackgroundTerminalsTerminateParams } from '../protocol/v2/ThreadBackgroundTerminalsTerminateParams';
+import type { ThreadBackgroundTerminalsTerminateResponse } from '../protocol/v2/ThreadBackgroundTerminalsTerminateResponse';
 import type {ThreadReadResponse} from '../protocol/v2/ThreadReadResponse';
 import type { ThreadRevertResponse } from '../protocol/v2/ThreadRevertResponse';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
@@ -45,6 +49,9 @@ import type { HooksListResponse } from '../protocol/v2/HooksListResponse';
 import type { ConfigWriteResponse } from '../protocol/v2/ConfigWriteResponse';
 
 export interface Responses {
+  /** 0.8.0 (experimental in codex 0.173.0): commands that keep running in the background, and stopping one. */
+  'thread/backgroundTerminals/list': ThreadBackgroundTerminalsListResponse;
+  'thread/backgroundTerminals/terminate': ThreadBackgroundTerminalsTerminateResponse;
   'thread/read': ThreadReadResponse;
   'thread/revert': ThreadRevertResponse;
   initialize: InitializeResponse;
@@ -89,7 +96,7 @@ export interface Responses {
   'config/batchWrite': ConfigWriteResponse;
 }
 export type Method = keyof Responses;
-export type Params<M extends Method> = M extends 'account/login/start' ? Extract<Extract<ClientRequest, { method: M }>['params'], { type: 'apiKey' }> : Extract<ClientRequest, { method: M }>['params'];
+export type Params<M extends Method> = M extends 'thread/backgroundTerminals/list' ? ThreadBackgroundTerminalsListParams : M extends 'thread/backgroundTerminals/terminate' ? ThreadBackgroundTerminalsTerminateParams : M extends 'account/login/start' ? Extract<Extract<ClientRequest, { method: M }>['params'], { type: 'apiKey' }> : Extract<ClientRequest, { method: M }>['params'];
 type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => void; timer: NodeJS.Timeout };
 
 export class RpcError extends Error {

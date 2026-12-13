@@ -32,7 +32,7 @@ async function main():Promise<void>{
   }else{
    const fixture=[...service.servers.values()].find(server=>server.name==='fixture')!;const broken=[...service.servers.values()].find(server=>server.name==='broken')!;assert.ok(fixture);assert.equal(canMcpSignIn(fixture),false);assert.equal(fixture.status,'notStarted');
    const starts=()=>readFile(lifecycle,'utf8').then(text=>text.trim().split('\n').map(line=>JSON.parse(line) as {pid:number;event:string}));const earlier=(await starts()).filter(row=>row.event==='start').length;
-   await service.testAll();assert.deepEqual(fixture.test,{state:'ok',tools:1});assert.equal(broken.test?.state,'error');assert.equal(fixture.status,'notStarted');
+   await service.testAll();assert.deepEqual({state:fixture.test?.state,tools:fixture.test?.tools},{state:'ok',tools:1});assert.equal(typeof fixture.test?.at,'number','the test time is recorded');assert.equal(broken.test?.state,'error');assert.equal(fixture.status,'notStarted');
    const entries=await starts();assert.ok(entries.filter(row=>row.event==='start').length>earlier,'Test must establish a fresh connection even with a catalog cache');assert.ok(!entries.some(row=>row.event==='tools/call'));
    const pids=[...new Set(entries.map(row=>row.pid))];for(let n=0;n<100;n++){if(pids.every(pid=>{try{process.kill(pid,0);return false;}catch{return true;}}))break;await delay(50);}
    for(const pid of pids)assert.throws(()=>process.kill(pid,0),{code:'ESRCH'},'Temporary MCP processes must stop after the probe');
@@ -42,7 +42,7 @@ async function main():Promise<void>{
    assert.ok([...service.servers.values()].some(server=>server.name==='added_fixture'),'Reload must read the edited settings and expose the added server');
    console.log('PASS real config/mcpServer/reload + fresh inventory sees the changed private configuration.');
   }
-  assert.ok(calls.every(method=>['initialize','mcpServerStatus/list',...(!real?['config/mcpServer/reload']:[])].includes(method)),JSON.stringify(calls));assert.equal((await client.request('thread/list',{limit:100})).data.length,0);console.log('PASS no chat created; no model inference.');
+  assert.ok(calls.every(method=>['initialize','mcpServerStatus/list','config/read',...(!real?['config/mcpServer/reload']:[])].includes(method)),JSON.stringify(calls));assert.equal((await client.request('thread/list',{limit:100})).data.length,0);console.log('PASS no chat created; no model inference.');
   if(real){assert.equal(hash(await readFile(configPath,'utf8')),hash(before!));const metadata=await stat(join(home,'config.toml'));if(process.platform!=='win32')assert.equal(metadata.mode&0o777,0o600);console.log('PASS original MCP configuration unchanged; only MCP config copied into disposable private profile; auth.json never read.');}
  }finally{await client?.shutdown();await rm(root,{recursive:true,force:true,maxRetries:5,retryDelay:100});}
 }

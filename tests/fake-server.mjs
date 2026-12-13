@@ -68,6 +68,7 @@ const sections = new Map([[codexPinnedId, { id: codexPinnedId, name: 'Pinned', a
 let nextSection = 0; let nextFork = 0;
 let mcpSignedIn = false;
 const pendingElicitations = new Map();
+const backgroundTerminals = new Map();
 // Only the isolated browser harness enables persistence; never use a user's home.
 const FIXTURE_SKILLS = [
   { name: 'release-notes', description: 'Write release notes from the git log', shortDescription: 'Write release notes', path: '/fake/home/skills/release-notes/SKILL.md', scope: 'user', enabled: true, pluginId: null },
@@ -181,6 +182,11 @@ function workflow(request) {
     const id=`review-${++turnCount}`;notify('turn/started',{turn:turn(id)});
     const result=turn(id,'completed',[assistant('review-answer','Review finished: no simulated issues.')]);
     notify('turn/completed',{turn:result});reply({turn:result,reviewThreadId:currentThread});
+  } else if (request.method === 'thread/backgroundTerminals/list') { // 0.8.0
+    reply({ data: backgroundTerminals.get(request.params.threadId) ?? [], nextCursor: null });
+  } else if (request.method === 'thread/backgroundTerminals/terminate') {
+    const list = backgroundTerminals.get(request.params.threadId) ?? []; const found = list.some(item => item.processId === request.params.processId);
+    backgroundTerminals.set(request.params.threadId, list.filter(item => item.processId !== request.params.processId)); reply({ terminated: found });
   } else if (request.method === 'thread/start') {
     if (request.params.baseInstructions) throw new Error('Base instructions must stay intact');
     if (!request.params.developerInstructions?.startsWith('You are Xedoc, an AI assistant inside VS Code.')) throw new Error('Xedoc identity is missing');
@@ -245,6 +251,28 @@ function workflow(request) {
       setTimeout(() => { const previous = currentThread; currentThread = threadId; notify('item/completed', { turnId: id, item: { ...item, status: 'completed', result: { content: [{ type: 'text', text: 'Simulated result' }], structuredContent: null, _meta: null } } }); notify('item/completed', { turnId: id, item: assistant('answer', 'Read it') }); notify('turn/completed', { turn: turn(id, 'completed') }); currentThread = previous; }, 1200);
       return true;
     }
+    if (text === 'background-command') { // 0.8.0: Codex moves a long command into the background; the answer ends, the command runs on
+      const item = { type: 'commandExecution', id: 'bg', command: 'npm run watch', cwd: request.params.cwd ?? '/workspace', pluginId: null, scriptPath: null, processId: '7', source: 'agent', status: 'inProgress', commandActions: [], aggregatedOutput: null, exitCode: null, durationMs: null };
+      backgroundTerminals.set(currentThread, [{ itemId: 'bg', processId: '7', command: 'npm run watch', cwd: item.cwd, osPid: null, cpuPercent: null, rssKb: null }]);
+      notify('item/started', { turnId: id, item });
+      notify('item/completed', { turnId: id, item: { ...item, status: 'completed', aggregatedOutput: 'Process running with session ID 7\n', exitCode: null, durationMs: 1000 } });
+    }
+    if (text === 'agents-run' || demo?.agentsRun) { // 0.8.0: two agents that run for a while (Agents pill and list)
+      const threadId = currentThread; reply({ turn: turn(id) });
+      const agent = (n, kind) => ({ type: 'subAgentActivity', id: `agent-${n}-${kind}`, kind, agentThreadId: `agent-thread-${n}`, agentPath: `/root/${n === 1 ? 'explorer' : 'reviewer'}`, model: 'fake-model', reasoningEffort: null });
+      for (const n of [1, 2]) notify('item/completed', { turnId: id, item: { type: 'collabAgentToolCall', id: `spawn-${n}`, tool: 'spawnAgent', status: 'completed', senderThreadId: threadId, receiverThreadIds: [`agent-thread-${n}`], prompt: n === 1 ? 'Review the routes in src/routes and list risky handlers.' : 'Check the validation rules against the README.', model: 'fake-model', reasoningEffort: null, agentsStates: {} } });
+      for (const n of [1, 2]) notify('item/completed', { turnId: id, item: agent(n, 'started') });
+      if (demo?.longCommand) notify('item/started', { turnId: id, item: { type: 'commandExecution', id: 'tests', command: 'npm test', cwd: request.params.cwd ?? '/workspace', pluginId: null, scriptPath: null, processId: null, source: 'agent', status: 'inProgress', commandActions: [], aggregatedOutput: null, exitCode: null, durationMs: null } });
+      setTimeout(() => { const previous = currentThread; currentThread = threadId; for (const n of [1, 2]) notify('item/completed', { turnId: id, item: agent(n, 'completed') }); currentThread = previous; send({ method: 'turn/completed', params: { threadId, turn: turn(id, 'completed') } }); }, demo?.agentsRun ? 60000 : 2500);
+      return true;
+    }
+    if (text === 'long-command' || demo?.longCommand) { // 0.8.0: a command that runs for a while (Tasks badge and list)
+      const threadId = currentThread; reply({ turn: turn(id) });
+      const item = { type: 'commandExecution', id: 'long', command: 'npm test', cwd: request.params.cwd ?? '/workspace', pluginId: null, scriptPath: null, processId: null, source: 'agent', status: 'inProgress', commandActions: [], aggregatedOutput: null, exitCode: null, durationMs: null };
+      notify('item/started', { turnId: id, item });
+      setTimeout(() => { const previous = currentThread; currentThread = threadId; notify('item/completed', { turnId: id, item: { ...item, status: 'completed', aggregatedOutput: '296 passed\n', exitCode: 0, durationMs: 2500 } }); currentThread = previous; send({ method: 'turn/completed', params: { threadId, turn: turn(id, 'completed') } }); }, demo?.longCommand ? 60000 : 2500);
+      return true;
+    }
     if (text === 'wait' || text === 'slow' || text === 'nosteer' || text === 'slow-nosteer') {
       // *-nosteer = a run Codex cannot steer (review / compact): messages sent during it are queued.
       const threadId = currentThread; if (!text.includes('nosteer')) steerableTurns.add(id); reply({ turn: turn(id) });
@@ -257,7 +285,7 @@ function workflow(request) {
       }
       return true;
     }
-    const answer = demo?.answer ?? (text==='secrets'?'PRIVATE_SECRET password=fixture-password sk-fixture12345678901234567890':request.params.collaborationMode?.mode==='plan'?'## Fixture plan\n\n1. Inspect the files.\n2. Make the approved change.':text === 'markdown' ? '# Markdown preview\n\n| One | Two |\n|---|---|\n| A | B |\n\n- List item\n\n```ts\nconst greeting = "hello";\n```\n\n<img src=x onerror=alert(1)>\n\n[file](README.md:1)' : 'Hello world');
+    const answer = demo?.answer ?? (text==='tasks'?'Choose the next steps:\n\n- [ ] Add tests\n- [ ] Release':text==='secrets'?'PRIVATE_SECRET password=fixture-password sk-fixture12345678901234567890':request.params.collaborationMode?.mode==='plan'?'## Fixture plan\n\n1. Inspect the files.\n2. Make the approved change.':text === 'markdown' ? '# Markdown preview\n\n| One | Two |\n|---|---|\n| A | B |\n\n- List item\n\n```ts\nconst greeting = "hello";\n```\n\n<img src=x onerror=alert(1)>\n\n[file](README.md:1)' : 'Hello world');
     notify('item/agentMessage/delta', { turnId: id, itemId: 'answer', delta: answer.slice(0, 6) });
     notify('item/agentMessage/delta', { turnId: id, itemId: 'answer', delta: answer.slice(6) });
     notify('item/reasoning/summaryTextDelta', { turnId: id, itemId: 'reason', summaryIndex: 0, delta: 'A short summary' });
@@ -297,6 +325,13 @@ function workflow(request) {
       if(text==='elicitation-unsupported')params.requestedSchema={type:'object',properties:{nested:{type:'object',properties:{value:{type:'string'}}}}};
       pendingElicitations.set(requestId, { threadId: currentThread, turnId: id });
       send({ id: requestId, method: 'mcpServer/elicitation/request', params }); reply({ turn: turn(id) });
+    } else if (text === 'questions' || demo?.askQuestions) { // 0.8.0: Codex's own questions (Plan mode request_user_input)
+      const requestId = `questions-${id}`;
+      pendingElicitations.set(requestId, { threadId: currentThread, turnId: id });
+      send({ id: requestId, method: 'item/tool/requestUserInput', params: { threadId: currentThread, turnId: id, itemId: 'ask', isBlocking: true, autoResolutionMs: null, questions: [
+        { id: 'db', header: 'Database', question: 'Which database should the service use?', isOther: true, isSecret: false, options: [{ label: 'SQLite (Recommended)', description: 'One file, no server.' }, { label: 'PostgreSQL', description: 'A separate server.' }] },
+        { id: 'name', header: 'Name', question: 'What should the table be called?', isOther: true, isSecret: false, options: null }] } });
+      reply({ turn: turn(id) });
     } else if (text === 'overlap') {
       reply({ turn: turn(id, 'inProgress', [assistant('answer', 'Hello ')]) });
     } else if (text === 'approvals') {

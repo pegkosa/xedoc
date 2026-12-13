@@ -156,7 +156,7 @@ test('engine settings are additive, machine-scoped where appropriate and have wa
   assert.equal(properties['xedoc.policy.allowedModels'].default, null);
   assert.equal(properties['xedoc.policy.maxSubAgents'].minimum, 1);
   assert.equal(properties['xedoc.usage.warningLimit'].default, null);
-  assert.deepEqual(properties['xedoc.costRates'].default, {});
+  assert.equal(properties['xedoc.costRates'], undefined, '0.8.0: Xedoc shows no money amounts');
   assert.equal(properties['xedoc.secrets.patterns'],undefined);
   assert.equal(properties['xedoc.checkpoints.retentionDays'],undefined);
 });

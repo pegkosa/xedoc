@@ -49,3 +49,23 @@ test('0.7.5: a link to lines of a file shows them in its text, once; web links s
   assert.match(renderMarkdown('[page](https://example.test/a:50)'), />page<\/a>/);
   assert.match(renderMarkdown('[a.txt](docs/a.txt)'), />a.txt<\/a>/);
 });
+
+test('0.8.0: more link styles open: names with %, name:range links, :L lines, defconfig, vscode://file, diff and WSL paths', async () => {
+  const { localHref, safeLink } = await import('../src/ui/links');
+  const { pathAlternatives } = await import('../src/ui/fileRefs');
+  for (const name of ['recipes-kernel/linux/recipe_%.bbappend', 'linker.ld', 'templates/a.j2', 'imx8_defconfig', 'src/app.ts:42:'])
+    assert.ok(fileReference(name), name);
+  assert.deepEqual(fileReference('src/app.ts:L42'), { path: 'src/app.ts', line: 42 });
+  for (const code of ['process.env', 'this.http', 'df.sample', 'nn.fc', 'self.template'])
+    assert.equal(fileReference(code), undefined, code);
+  for (const href of ['app.ts:10-20', 'Makefile:3', 'README:L4', 'vscode://file/abs/a.c:3']) assert.ok(safeLink(href), href);
+  for (const href of ['javascript:1', 'data:1', 'vscode://command/x']) assert.equal(safeLink(href), false, href);
+  assert.match(renderMarkdown('[app.ts](app.ts:10-20) [Makefile](Makefile:3)'), /data-href="app.ts:10-20">app.ts:10-20<\/a>.*data-href="Makefile:3">Makefile:3<\/a>/);
+  assert.equal(localHref('vscode://file/abs/my%20dir/a.c:3'), '/abs/my dir/a.c:3');
+  assert.equal(localHref('vscode://file/c:/x/a.c'), 'c:/x/a.c');
+  assert.equal(localHref('https://example.com'), 'https://example.com');
+  assert.deepEqual(pathAlternatives('b/src/app.ts', 'linux'), ['src/app.ts']);
+  assert.deepEqual(pathAlternatives('D:\\work\\a.c', 'linux'), ['/mnt/d/work/a.c']);
+  assert.deepEqual(pathAlternatives('/mnt/d/x/a.c', 'win32'), ['D:\\x\\a.c']);
+  assert.deepEqual(pathAlternatives('src/app.ts', 'linux'), []);
+});

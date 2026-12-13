@@ -47,7 +47,7 @@ export class ChatPopups {
     if(!this.context() || (this.anchors[kind] as HTMLButtonElement).disabled)return;
     this.close();this.current=kind;this.query='';this.restoreTarget=this.anchors[kind];
     this.anchors[kind].setAttribute('aria-expanded','true');this.root.hidden=false;this.root.dataset.popup=kind;
-    this.root.setAttribute('aria-label',{model:'Model and reasoning effort',mode:'Execution mode',add:'Add to message',commands:'Commands',context:'Context and compaction',steps:'Steps view'}[kind]);
+    this.root.setAttribute('aria-label',{model:'Model and reasoning effort',mode:'Execution mode',add:'Add to message',commands:'Commands',context:'Context and compaction',steps:'Steps view',tasks:'Running tasks',agents:'Agents'}[kind]);
     this.refresh();const items=this.items();
     if(focus){if(kind==='commands')this.root.querySelector<HTMLInputElement>('#commandFilter')?.focus();else(last?items.at(-1):items.find(item=>item.getAttribute('aria-checked')==='true')??items[0])?.focus();}
     if(kind==='model'&&!this.context()!.models.length)this.needModels();

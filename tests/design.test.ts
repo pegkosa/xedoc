@@ -14,7 +14,7 @@ test('Xedoc Settings without left navigation and eight cards show actual values,
   const html = accountContent(designAccount, designDetails);
   for (const id of ['key','program','mcp','usage','sounds','chat-defaults']) assert.ok(html.includes(`id="section-${id}"`), id);
   for (const text of ['Xedoc Settings','connection-state','Connected with API key','tested','Plans','21 tools','18,420','92,010','315,060','value="60"','data-action="testSound"','role="switch"']) assert.ok(html.includes(text), text);
-  assert.ok(!html.includes('class="account-nav"'));assert.ok(!/progress|<meter|\$\d|usage-bar/.test(html));
+  assert.ok(!html.includes('class="account-nav"'));assert.ok(!/progress|<meter|usage-bar/.test(html));assert.ok(!/\$\d/.test(html),'no money amounts');
   const empty = accountContent({}, {home:'/profile',configured:0,running:0});
   assert.ok(empty.includes('Not signed in')); assert.ok(empty.includes('No MCP servers configured')); assert.ok(empty.includes('Unavailable'));
   assert.ok(!empty.includes('Plans'));

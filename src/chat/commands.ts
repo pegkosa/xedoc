@@ -11,7 +11,7 @@ export const CHAT_COMMANDS = [
   {id:'detailed',icon:'list-tree',description:'Show separate folded steps'},
   {id:'status',icon:'pulse',description:'Model, effort, mode, context and account'},
   {id:'memory',icon:'book',description:'Rules Codex remembers in every chat (# in the message box adds one)'},
-  {id:'hooks',icon:'symbol-event',description:'Scripts Codex runs by itself; trust them here'},
+  {id:'hooks',icon:'tools',description:'Scripts Codex runs by itself; trust them here'},
   {id:'mcp',icon:'plug',description:'MCP servers'},
   {id:'help',icon:'question',description:'All commands'},
 ] as const;

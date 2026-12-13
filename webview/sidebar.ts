@@ -114,6 +114,10 @@ root.addEventListener('drop', event => {
   const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-drop-section], [data-chat-id]') : null;
   if (target) { try { api.postMessage({ type: 'move', ids: JSON.parse(value), sectionId: target.dataset.dropSection ?? target.dataset.sectionId ?? null, cwd: target.dataset.dropCwd ?? target.dataset.cwd, beforeThreadId: target.dataset.chatId }); } catch { /* Ignore external/unrecognised drag payloads. */ } }
 });
-window.addEventListener('message', event => { if (event.data.type === 'sidebarState') { model = event.data.model; render(); } if (event.data.type === 'focusSearch') { ui.searchOpen = true; render(); document.getElementById('chatSearch')?.focus(); } });
+window.addEventListener('message', event => { if (event.data.type === 'sidebarState') {
+  // 0.8.0: when another chat tab becomes active, the highlight follows it. A selection of several chats (for batch actions) stays.
+  const next = event.data.model as SidebarModel; const previous = model?.activeId;
+  if (model && next.activeId && next.activeId !== previous && (ui.selected?.length ?? 0) <= 1) { ui.selected = [next.activeId]; save(); api.postMessage({ type: 'selection', ids: [next.activeId] }); } // the active chat becomes the selection, so Ctrl+click adds to it
+  model = next; render(); } if (event.data.type === 'focusSearch') { ui.searchOpen = true; render(); document.getElementById('chatSearch')?.focus(); } });
 setInterval(render, 60000);
 api.postMessage({ type: 'ready' });

@@ -38,12 +38,12 @@ test('actual turns and queued messages register usage and finish in order; no fo
   }finally{service.dispose();await rm(f.folder,{recursive:true,force:true});}
 });
 
-test('folder leases serialize two chats through checkpoint finalization; capture failure prevents the RPC',async()=>{
+test('0.8.0: two chats in one folder send at the same time; a failing start still prevents the RPC',async()=>{
   const f=await root();const runtime=new ChatRuntime(f.storage,usage(),()=>30,()=>{},()=>{},async()=>{});
   const client=new AppServerClient({executable:process.execPath,args:[resolve('tests/fake-server.mjs'),'workflow-m3']});const service=new ChatService(client,defaults,runtime);
   let calls=0;const request=client.request.bind(client);client.request=(method,params,response)=>{if(method==='turn/start')calls++;return request(method,params,response);};
   try{
-    const a=await service.newChat(f.work),b=await service.newChat(f.work);await service.send(a.id,'slow');const pending=service.send(b.id,'second');await delay(15);assert.equal(calls,1);await pending;await service.waitIdle(b.id);assert.equal(calls,2);
+    const a=await service.newChat(f.work),b=await service.newChat(f.work);await service.send(a.id,'slow');const pending=service.send(b.id,'second');await delay(15);assert.equal(calls,2,'the second chat does not wait for the first');await pending;await service.waitIdle(b.id);assert.equal(calls,2);
     runtime.before=async()=>{throw new Error('Checkpoint storage is full.');};await assert.rejects(service.send(b.id,'must not send'),/storage is full/);assert.equal(calls,2);assert.equal(b.queuePaused,true);
   }finally{service.dispose();await rm(f.folder,{recursive:true,force:true});}
 });
@@ -99,7 +99,7 @@ test('Usage renders engine amounts, optional warning off and real price gaps',as
   const html=usagePageContent({summary:ledger.summary({now,threadId:'chat'}),zone:'local',threadId:'chat',chats:[{id:'chat',title:'<Private chat>'}],warning:null});
   for(const period of ['today','week','month']){
     const content=html.match(new RegExp(`id="period-${period}">([\\s\\S]*?)</dl>`))?.[1];assert.ok(content,period);
-    assert.match(content,/<strong class="metric-amount">100<\/strong>/);assert.match(content,/<dt>Input<\/dt><dd>80<\/dd>/);assert.match(content,/<dt>Output<\/dt><dd>20<\/dd>/);assert.match(content,/<dt>Estimated cost<\/dt><dd>Unavailable<\/dd>/);
+    assert.match(content,/<strong class="metric-amount">100<\/strong>/);assert.match(content,/<dt>Input<\/dt><dd>80<\/dd>/);assert.match(content,/<dt>Output<\/dt><dd>20<\/dd>/);assert.doesNotMatch(content,/Estimated cost/);
   }
   assert.match(html,/value="off" selected/);assert.ok(!/progressbar|<progress|<meter/.test(html));assert.ok(html.includes('&lt;Private chat&gt;'));assert.ok(html.includes('Workspace host time'));
 });
@@ -122,14 +122,25 @@ test('changing retention prunes cached stores and diff snapshots only after acti
 });
 
 test('0.5.4: a huge folder costs nothing before a message: no snapshot, no notice, no copy, the turn starts',async()=>{
-  const f=await root();const infos:string[]=[],errors:string[]=[];const runtime=new ChatRuntime(f.storage,usage(),()=>30,()=>{},text=>errors.push(text),async()=>{},text=>infos.push(text));
+  const f=await root();const errors:string[]=[];const runtime=new ChatRuntime(f.storage,usage(),()=>30,()=>{},text=>errors.push(text),async()=>{});
   const {open}=await import('node:fs/promises');const h=await open(join(f.work,'firmware.bin'),'w');await h.truncate(3_000_000_000);await h.close();
   const client=new AppServerClient({executable:process.execPath,args:[resolve('tests/fake-server.mjs'),'workflow-m3']});const service=new ChatService(client,defaults,runtime);
   let calls=0;const request=client.request.bind(client);client.request=(method,params,response)=>{if(method==='turn/start')calls++;return request(method,params,response);};
   try{
     const state=await service.newChat(f.work);let complete=0;service.on('turnFinished',()=>complete++);
     const started=Date.now();await service.send(state.id,'first');await until(()=>complete===1);await service.send(state.id,'second');await until(()=>complete===2);
-    assert.equal(calls,2);assert.ok(Date.now()-started<4000);assert.equal(errors.length,0);assert.equal(infos.length,0);
+    assert.equal(calls,2);assert.ok(Date.now()-started<4000);assert.equal(errors.length,0);
     assert.equal((await (await runtime.store(f.work)).list(state.id)).length,0);
   }finally{service.dispose();await rm(f.folder,{recursive:true,force:true});}
+});
+
+test('0.8.0: no folder lock: a second chat in the same folder starts while the first one is still answering',async()=>{
+  const f=await root();const runtime=new ChatRuntime(f.storage,usage(),()=>30,()=>{},()=>{},async()=>{});
+  try{
+    const chat=(id:string)=>({...designChat(),id,cwd:f.work,newThread:true,tokenUsage:undefined}) as ChatState;
+    const first=chat('first'),second=chat('second');
+    await runtime.before(first);
+    let started=false;const next=runtime.before(second).then(()=>{started=true;});await delay(30);
+    assert.equal(started,true,'the second chat does not wait for the first one');await next;
+  }finally{runtime.abort();await rm(f.folder,{recursive:true,force:true});}
 });

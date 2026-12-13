@@ -36,7 +36,15 @@ export interface ChatRow {
   step?: StepInfo;
 }
 /** 0.7.7: a step line shows its kind and a short detail; opened, it shows what went in and what came out. */
-export interface StepInfo { kind: 'run' | 'read' | 'search' | 'list' | 'edit' | 'tool' | 'web' | 'agent' | 'thought' | 'other'; detail: string; input?: string; output?: string; added?: number; removed?: number }
+export interface StepInfo { kind: 'run' | 'read' | 'search' | 'list' | 'edit' | 'tool' | 'web' | 'agent' | 'thought' | 'other'; detail: string; input?: string; output?: string; added?: number; removed?: number;
+  /** 0.8.0: the short result shown on the line in Detailed (last output line or exit code) and how long it took. */
+  result?: string; durationMs?: number }
+/** 0.8.0: the short result of a finished command: its exit code when it failed, else its last output line. */
+export function stepResult(output: string | null | undefined, exitCode: number | null | undefined): string | undefined {
+  if (exitCode !== null && exitCode !== undefined && exitCode !== 0) return `exit ${exitCode}`;
+  const last = (output ?? '').split('\n').map(line => line.replace(/\x1b\[[0-9;]*m/g, '').trim()).filter(Boolean).at(-1);
+  return last ? (last.length > 80 ? `${last.slice(0, 79)}…` : last) : undefined;
+}
 export interface ApprovalCard { id: RequestId; turnId: string; itemId: string; title: string; detail: string; canSession: boolean }
 export interface ChatState {
   id: string; title: string; firstMessage?:string; cwd: string; rows: ChatRow[]; settings: ChatSettings;
@@ -53,6 +61,12 @@ export interface ChatState {
   steering?: string[]; steeringInputs?: UserInput[][];
   /** Agents this chat spawned (Codex sub-agents) and whether each is running now (0.5.6 live line "N agents"). */
   agents?: Record<string, boolean>;
+  /** 0.8.0: name (agent path) and model of each agent, when Codex reports them. */
+  agentInfo?: Record<string, { path: string; model: string | null; prompt?: string; message?: string }>;
+  /** 0.8.0: commands Codex keeps running in the background (they may outlive their step and the answer). */
+  terminals?: { processId: string; itemId: string; command: string }[];
+  /** 0.8.0: a quick chat (no folder): always read-only, so it has no mode button. */
+  quick?: boolean;
   /** Codex is retrying its request to OpenAI ("2/5"); shown in the live line, not as a red error (0.6.0). */
   retrying?: string;
   queued?: string[]; queuedInputs?: UserInput[][]; queuePaused?: boolean; requiresApiKey?:boolean; apiKeyBusy?:boolean; recordedTokens?: number;
@@ -72,11 +86,24 @@ export function sandboxMode(policy: SandboxPolicy): SandboxMode {
 
 /** Codex reports spawned agents as subAgentActivity items and spawnAgent calls with agent states (0.173.0 protocol). */
 function trackAgents(state: ChatState, item: ThreadItem): void {
-  if (item.type === 'subAgentActivity') { (state.agents ??= {})[item.agentThreadId] = item.kind === 'started' || item.kind === 'interacted'; return; }
+  if (item.type === 'subAgentActivity') {
+    (state.agents ??= {})[item.agentThreadId] = item.kind === 'started' || item.kind === 'interacted';
+    // 0.8.0: the agent's name (the end of its path) and model, for the Tasks list.
+    const known = (state.agentInfo ??= {})[item.agentThreadId]; state.agentInfo[item.agentThreadId] = { ...known, path: item.agentPath || known?.path || '', model: item.model ?? known?.model ?? null };
+    return;
+  }
   if (item.type !== 'collabAgentToolCall') return;
   const agents = (state.agents ??= {});
-  if (item.tool === 'spawnAgent') for (const id of item.receiverThreadIds) if (!(id in agents)) agents[id] = true;
-  for (const [id, agent] of Object.entries(item.agentsStates ?? {})) if (agent) agents[id] = agent.status === 'running' || agent.status === 'pendingInit';
+  const info = (state.agentInfo ??= {});
+  if (item.tool === 'spawnAgent') for (const id of item.receiverThreadIds) {
+    if (!(id in agents)) agents[id] = true;
+    // 0.8.0: the agent's task, for the Agents list.
+    if (item.prompt) info[id] = { path: info[id]?.path ?? '', model: info[id]?.model ?? item.model ?? null, ...info[id], prompt: item.prompt };
+  }
+  for (const [id, agent] of Object.entries(item.agentsStates ?? {})) if (agent) {
+    agents[id] = agent.status === 'running' || agent.status === 'pendingInit';
+    if (agent.message) info[id] = { path: info[id]?.path ?? '', model: info[id]?.model ?? null, ...info[id], message: agent.message };
+  }
 }
 export function rowFromItem(turnId: string, item: ThreadItem, completed: boolean): ChatRow {
   const base = { id: `${turnId}/${item.id}`, turnId, status: completed ? 'ok' as const : 'running' as const };
@@ -87,7 +114,7 @@ export function rowFromItem(turnId: string, item: ThreadItem, completed: boolean
     }
     case 'agentMessage': return { ...base, kind: 'assistant', title: 'Assistant', text: item.text };
     case 'reasoning': return { ...base, kind: 'reasoning', title: 'Reasoning', text: [...item.summary, ...item.content].join('\n\n'), summary: item.summary, content: item.content, step: { kind: 'thought', detail: '' } };
-    case 'commandExecution': return { ...base, kind: 'tool', title: `Command · ${item.command}`, text: `${item.command}\nWorking folder: ${item.cwd}\n\n${item.aggregatedOutput ?? ''}${item.exitCode !== null ? `\nExit code: ${item.exitCode}` : ''}`, status: toolStatus(item.status, completed), step: commandStep(item.command, item.commandActions ?? [], item.aggregatedOutput, item.exitCode) };
+    case 'commandExecution': return { ...base, kind: 'tool', title: `Command · ${item.command}`, text: `${item.command}\nWorking folder: ${item.cwd}\n\n${item.aggregatedOutput ?? ''}${item.exitCode !== null ? `\nExit code: ${item.exitCode}` : ''}`, status: toolStatus(item.status, completed), step: { ...commandStep(item.command, item.commandActions ?? [], item.aggregatedOutput, item.exitCode), ...(item.status === 'inProgress' ? {} : { result: stepResult(item.aggregatedOutput, item.exitCode) }), ...(item.durationMs !== null && item.durationMs !== undefined ? { durationMs: item.durationMs } : {}) } };
     case 'fileChange': return { ...base, kind: 'tool', title: `File changes · ${item.changes.length}`, text: item.changes.map(change => `${change.path}\n${change.diff}`).join('\n\n'), changes: item.changes, status: toolStatus(item.status, completed), step: editStep(item.changes) };
     case 'mcpToolCall': return { ...base, kind: 'tool', title: `Tool · ${item.server} / ${item.tool}`, text: JSON.stringify({ arguments: item.arguments, result: item.result, error: item.error }, null, 2), status: toolStatus(item.status, completed), step: { kind: 'tool', detail: `${item.server} / ${item.tool}`, input: JSON.stringify(item.arguments ?? null, null, 2), output: JSON.stringify(item.error ?? item.result ?? null, null, 2) } };
     case 'webSearch': return { ...base, kind: 'tool', title: `Web search · ${item.query}`, text: JSON.stringify({ action: item.action, results: item.results }, null, 2), step: { kind: 'web', detail: item.query } };

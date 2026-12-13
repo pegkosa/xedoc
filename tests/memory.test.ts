@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { addRemembered, ensureMemoryFile, memoryFile, memoryText, remember, xedocInstructions } from '../src/chat/memory';
+import { addRemembered, ensureMemoryFile, memoryFile, memoryNotesFile, memoryText, remember, xedocInstructions } from '../src/chat/memory';
 
 test('"# text" is a memory line; headings and longer messages are normal messages', () => {
   assert.equal(memoryText('# explain in simple terms'), 'explain in simple terms');
@@ -44,4 +44,12 @@ test('new chats are told where memory and skills live', () => {
   assert.match(text, /You are Xedoc/); assert.match(text, /\/home\/user\/\.xedoc\/AGENTS\.md for all projects/);
   assert.match(text, /## Remembered/); assert.match(text, /skill-creator/); assert.match(text, /\/home\/user\/\.xedoc\/skills/);
   assert.match(text, /File references: .*path from the working directory.*\[validation\.ts:12\]\(packages\/api\/src\/validation\.ts:12\).*\[validation\.ts:60-80\]\(packages\/api\/src\/validation\.ts:60-80\).*Never shorten the path/);
+});
+
+test('0.8.0: automatic memory notes are found for Codex memory v2 and for the older memory folder', () => {
+  const only = (...names: string[]) => (path: string) => names.some(name => path.endsWith(name));
+  assert.equal(memoryNotesFile('/h', only('memories_v2/memory_summary.md', 'memories/MEMORY.md')), join('/h', 'memories_v2', 'memory_summary.md'));
+  assert.equal(memoryNotesFile('/h', only('memories_v2/MEMORY.md', 'memories_v2/memory_summary.md')), join('/h', 'memories_v2', 'MEMORY.md'));
+  assert.equal(memoryNotesFile('/h', only('memories/MEMORY.md')), join('/h', 'memories', 'MEMORY.md'));
+  assert.equal(memoryNotesFile('/h', () => false), undefined);
 });
